@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>単語帳トレーナー</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#2563eb">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b7280;--card:#f4f5f7;--bd:#e5e7eb;--acc:#2563eb;--hm:rgba(37,99,235,.4);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111214;--fg:#ececee;--mut:#9aa0a6;--card:#1c1e22;--bd:#2c2f35}}
+:root[data-theme="dark"]{--bg:#111214;--fg:#ececee;--mut:#9aa0a6;--card:#1c1e22;--bd:#2c2f35}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:560px;margin:0 auto;padding:12px 16px 40px}
+nav{display:flex;gap:6px;margin-bottom:14px}
+nav button,.b{flex:1;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
+nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px;text-align:center}
+#hw{font-size:2.1rem;font-weight:700;word-break:break-all}
+.mut{color:var(--mut);font-size:.9rem}
+textarea,input,select{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit}
+.rt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.rt button{padding:10px 2px;border:0;border-radius:10px;color:#fff;font:inherit;font-size:.9rem;cursor:pointer}
+.rt small{display:block;opacity:.85;font-size:.7rem}
+.g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.g div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}
+.g b{display:block;font-size:1.5rem}
+.hm{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.hc{background:linear-gradient(to top,var(--hm) calc(var(--p)*100%),var(--card) 0);border:1px solid var(--bd);border-radius:6px;font-size:.7rem;padding:8px 0;text-align:center}
+.bars{display:flex;gap:6px;align-items:flex-end;height:80px}
+.bars div{flex:1;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:.7rem;color:var(--mut)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:10px 4px;border-bottom:1px solid var(--bd);cursor:pointer}
+h2{font-size:1.05rem;margin:18px 0 8px}
+.hide{display:none}
+.f{display:flex;gap:8px;margin-top:8px}
+</style></head><body><main>
+<nav><button data-t="s" class="on">学習</button><button data-t="w">語</button><button data-t="i">登録</button><button data-t="p">進捗</button></nav>
+<p id="sst" class="mut" style="margin:-6px 0 8px;font-size:.8rem"></p>
+<p id="msg" class="mut hide"></p>
+
+<section id="s" class="hide">
+<div class="box"><div class="mut" id="no"></div><div id="hw"></div>
+<button id="sp" class="b" style="margin-top:8px;flex:none;padding:4px 14px">🔊</button>
+<div id="bd" class="hide"><p class="mut" style="margin:14px 0 6px">意味(知らなかった語だけ入力)</p><textarea id="mean" rows="2" placeholder="教材で確認して入力"></textarea>
+<p class="mut" style="margin:10px 0 6px">例文(任意)</p><textarea id="ex" rows="2"></textarea></div></div>
+<button id="show" class="b" style="width:100%;margin-top:12px">答えを見る</button>
+<div class="rt hide" id="rt"></div>
+<div class="f"><button id="un" class="b">↩ 取り消し</button></div>
+<p class="mut" id="left" style="text-align:center">PCは Space で答え、1〜4 で評価</p>
+</section>
+
+<section id="w" class="hide">
+<input id="q" placeholder="番号・見出し語・意味で検索">
+<select id="f" style="margin-top:8px"><option value="all">すべて</option><option value="new">未判定</option><option value="lrn">学習中</option><option value="rev">復習中</option><option value="mas">習得(21日以上)</option><option value="lch">苦手</option></select>
+<p class="mut" id="cnt"></p><div id="ed" class="box hide" style="text-align:left;margin-bottom:10px"><b id="et"></b>
+<p class="mut" style="margin:8px 0 4px">意味</p><textarea id="em" rows="2"></textarea><p class="mut" style="margin:8px 0 4px">例文</p><textarea id="ee" rows="2"></textarea>
+<div class="f"><button class="b" id="esv">保存</button><button class="b" id="ers">未判定に戻す</button><button class="b" id="ecl">閉じる</button></div></div>
+<div id="ls"></div><button id="more" class="b hide" style="width:100%;margin-top:8px">もっと見る</button>
+</section>
+
+<section id="i" class="hide">
+<h2>見出し語の登録</h2>
+<p class="mut">1行に「番号,見出し語」(意味は任意で3列目)。登録済みの番号は飛ばします。</p>
+<textarea id="csv" rows="8" placeholder="1,abandon&#10;2,ability"></textarea>
+<div class="f"><button class="b" id="imp">取り込む</button><button class="b" id="exp">CSV書き出し</button></div>
+</section>
+
+<section id="p" class="hide">
+<div class="g" id="st"></div>
+<h2>100語ごとの習得率</h2><div class="hm" id="hm"></div>
+<h2>直近7日の学習数</h2><div class="bars" id="bars"></div>
+<h2>設定</h2>
+<p class="mut">新規カード/日(判定期間は100、その後は10〜20)</p><input id="np" type="number" min="0" max="500">
+<p class="mut">目標保持率(0.80〜0.97)</p><input id="rt2" type="number" min="0.8" max="0.97" step="0.01">
+<h2>同期(Googleスプレッドシート)</h2>
+<p class="mut">Apps Script のウェブアプリURLと合言葉(キー)。この端末にだけ保存されます。</p>
+<input id="cu" placeholder="https://script.google.com/macros/s/…/exec"><input id="ck" type="password" placeholder="キー" style="margin-top:8px">
+<div class="f"><button class="b" id="cs">保存して同期</button></div>
+<h2>バックアップ</h2>
+<div class="f"><button class="b" id="bk">JSON書き出し</button></div>
+<p class="mut" style="margin-top:10px">復元(現在のデータを置き換えます)</p><input id="rs" type="file" accept=".json,application/json">
+</section>
+</main>
+<script src="vendor/ts-fsrs.umd.js"></script>
+<script>
+const F=window.FSRS,$=s=>document.querySelector(s),CH=100,LAB=['未判定','学習中','復習中','再学習'];
+const LS=localStorage,ld=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}},sl=(k,v)=>{try{LS.setItem(k,JSON.stringify(v))}catch(e){say('端末への保存に失敗しました')}};
+let cards=ld('vt.cards',[]),cfg=Object.assign({np:100,rt:0.9},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),cn=ld('vt.conn',{url:'',key:''}),dset=new Set(ld('vt.dirty',[])),mu=ld('vt.mu',0),syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50;
+const pad=k=>String(k).padStart(3,'0'),ck=c=>Math.floor((c.n-1)/CH),mas=c=>c.state===2&&c.scheduled_days>=21;
+const key=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const T=()=>log.days[key()]||(log.days[key()]={n:0,r:0,m:0});
+const toC=c=>({due:new Date(c.due),stability:c.stability,difficulty:c.difficulty,elapsed_days:c.elapsed_days,scheduled_days:c.scheduled_days,reps:c.reps,lapses:c.lapses,learning_steps:c.learning_steps,state:c.state,last_review:c.last_review?new Date(c.last_review):undefined});
+const fromC=(c,o)=>Object.assign(o,{due:c.due.toISOString(),stability:c.stability,difficulty:c.difficulty,elapsed_days:c.elapsed_days,scheduled_days:c.scheduled_days,reps:c.reps,lapses:c.lapses,learning_steps:c.learning_steps,state:c.state,last_review:c.last_review?c.last_review.toISOString():null});
+const say=t=>{$('#msg').textContent=t;$('#msg').classList.toggle('hide',!t)};
+const mkSch=()=>{sch=F.fsrs(F.generatorParameters({request_retention:cfg.rt,enable_fuzz:true}))};
+const fmt=d=>{const m=(d-new Date())/60000;return m<60?Math.max(1,Math.round(m))+'分':m<1440?Math.round(m/60)+'時間':m<43200?Math.round(m/1440)+'日':Math.round(m/43200)+'か月'};
+const later=(k,fn,ms=600)=>{clearTimeout(tm[k]);tm[k]=setTimeout(fn,ms)};
+const cache=()=>{sl('vt.cards',cards);sl('vt.cfg',cfg);sl('vt.log',log);sl('vt.dirty',[...dset])};
+const meta=()=>{mu=Date.now();sl('vt.mu',mu);later('c',cache,300);later('sync',sync,2500)};
+const dirty=c=>{c.u=Date.now();dset.add(c.n);later('c',cache,300);later('sync',sync,2500)};
+function svLog(){const ks=Object.keys(log.days).sort();while(ks.length>60)delete log.days[ks.shift()];meta()}
+const st=t=>{$('#sst').textContent=t||(!cn.url?'同期: 未設定(この端末のみ保存)':dset.size?'同期待ち '+dset.size+' 件':'同期済み ✓')};
+const dlf=(n,d)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=n;a.click()};
+const N=v=>Number(v)||0;
+const enc=c=>({n:c.n,h:c.h,m:c.m||'',e:c.e||'',due:+new Date(c.due),stability:c.stability,difficulty:c.difficulty,elapsed_days:c.elapsed_days,scheduled_days:c.scheduled_days,reps:c.reps,lapses:c.lapses,learning_steps:c.learning_steps,state:c.state,last_review:c.last_review?+new Date(c.last_review):'',u:c.u||0});
+const dec=r=>({n:N(r.n),h:String(r.h),m:String(r.m||''),e:String(r.e||''),due:new Date(N(r.due)).toISOString(),stability:N(r.stability),difficulty:N(r.difficulty),elapsed_days:N(r.elapsed_days),scheduled_days:N(r.scheduled_days),reps:N(r.reps),lapses:N(r.lapses),learning_steps:N(r.learning_steps),state:N(r.state),last_review:r.last_review===''||r.last_review==null?null:new Date(N(r.last_review)).toISOString(),u:N(r.u)});
+async function api(b){const r=await fetch(cn.url,{method:'POST',body:JSON.stringify(Object.assign({key:cn.key},b))});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function sync(){
+  if(!cn.url||!cn.key||syncing){st();return}
+  syncing=true;st('同期中…');
+  try{
+    const r=await api({action:'load'}),loc=new Map(cards.map(c=>[c.n,c])),rem=new Set();
+    r.cards.forEach(x=>{const d=dec(x);rem.add(d.n);const l=loc.get(d.n);
+      if(!l)cards.push(d);else if(d.u>(l.u||0)){Object.assign(l,d);dset.delete(d.n)}else if((l.u||0)>d.u)dset.add(d.n)});
+    cards.forEach(c=>{if(!rem.has(c.n))dset.add(c.n)});
+    cards.sort((a,b)=>a.n-b.n);
+    const m=r.meta||{};
+    if(m.u>mu){if(m.cfg)Object.assign(cfg,m.cfg);if(m.log&&m.log.days)Object.entries(m.log.days).forEach(([k,v])=>{const o=log.days[k];if(!o||v.n+v.r>o.n+o.r)log.days[k]=v});mu=m.u;sl('vt.mu',mu);mkSch();$('#np').value=cfg.np;$('#rt2').value=cfg.rt}
+    const out=cards.filter(c=>dset.has(c.n)),ver=new Map(out.map(c=>[c.n,c.u]));
+    if(out.length||mu>(m.u||0))for(let i=0;i<Math.max(out.length,1);i+=150)await api({action:'save',cards:out.slice(i,i+150).map(enc),meta:{cfg,log,u:mu}});
+    cards.forEach(c=>{if(ver.get(c.n)===c.u)dset.delete(c.n)});
+    cache();st();if(!last&&!queue.length){build();show()}
+  }catch(e){st('同期できません('+(e.message||'通信エラー')+')・待機 '+dset.size+' 件')}
+  syncing=false;
+}
+$('#cs').onclick=()=>{cn={url:$('#cu').value.trim(),key:$('#ck').value.trim()};sl('vt.conn',cn);sync()};
+function build(){
+  const now=new Date(),d=cards.filter(c=>c.state!==0&&new Date(c.due)<=now).sort((a,b)=>new Date(a.due)-new Date(b.due));
+  const left=Math.max(0,cfg.np-T().n);
+  queue=d.concat(cards.filter(c=>c.state===0).sort((a,b)=>a.n-b.n).slice(0,left));
+}
+function show(){
+  ['#bd','#rt'].forEach(s=>$(s).classList.add('hide'));$('#show').classList.remove('hide');
+  const c=queue[0];$('#un').disabled=!last;
+  if(!c){$('#no').textContent='残り 0 枚';$('#hw').textContent='今日の学習は完了です';$('#show').classList.add('hide');$('#sp').classList.add('hide');return}
+  $('#sp').classList.toggle('hide',!('speechSynthesis' in window));
+  $('#no').textContent='No.'+c.n+'  ・残り '+queue.length+' 枚'+(c.lapses>=5?'  ・苦手':'');
+  $('#hw').textContent=c.h;$('#mean').value=c.m||'';$('#ex').value=c.e||'';
+  const rec=sch.repeat(toC(c),new Date());
+  [1,2,3,4].forEach(r=>{$('#rb'+r).lastChild.textContent=fmt(rec[r].card.due)});
+}
+function rate(r){
+  const c=queue[0];if(!c)return;
+  const snap=JSON.parse(JSON.stringify(c)),t=T(),isNew=c.state===0;
+  c.m=$('#mean').value.trim();c.e=$('#ex').value.trim();
+  isNew?t.n++:t.r++;
+  fromC(sch.next(toC(c),new Date(),r).card,c);
+  t.m=cards.filter(mas).length;last={c,snap,isNew};
+  queue.shift();if(new Date(c.due)-new Date()<20*60000)queue.push(c);
+  dirty(c);svLog();show();
+}
+$('#un').onclick=()=>{
+  if(!last)return;const{c,snap,isNew}=last,t=T();
+  Object.keys(snap).forEach(k=>c[k]=snap[k]);isNew?t.n--:t.r--;
+  queue=queue.filter(x=>x!==c);queue.unshift(c);last=null;dirty(c);svLog();show();
+};
+$('#show').onclick=()=>{if(!queue[0])return;['#bd','#rt'].forEach(s=>$(s).classList.remove('hide'));$('#show').classList.add('hide')};
+$('#sp').onclick=()=>{const c=queue[0];if(!c)return;const u=new SpeechSynthesisUtterance(c.h);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)};
+[['もう一度',1,'#dc2626'],['難しい',2,'#d97706'],['良い',3,'#16a34a'],['簡単',4,'#2563eb']].forEach(([t,r,bg])=>{
+  const b=document.createElement('button');b.id='rb'+r;b.style.background=bg;b.append(t,document.createElement('small'));b.onclick=()=>rate(r);$('#rt').appendChild(b)});
+document.addEventListener('keydown',e=>{
+  if(/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)||$('#s').classList.contains('hide'))return;
+  if(e.key===' '||e.key==='Enter'){if(!$('#show').classList.contains('hide')){e.preventDefault();$('#show').click()}}
+  else if(/^[1-4]$/.test(e.key)&&!$('#rt').classList.contains('hide'))rate(+e.key);
+});
+
+function list(){
+  const q=$('#q').value.trim().toLowerCase(),f=$('#f').value;
+  const a=cards.filter(c=>(!q||String(c.n)===q||c.h.toLowerCase().includes(q)||(c.m||'').includes(q))&&(f==='all'||(f==='new'&&c.state===0)||(f==='lrn'&&(c.state===1||c.state===3))||(f==='rev'&&c.state===2)||(f==='mas'&&mas(c))||(f==='lch'&&c.lapses>=5)));
+  $('#cnt').textContent=a.length+' 語';
+  $('#ls').replaceChildren(...a.slice(0,lim).map(c=>{const d=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span');
+    d.className='row';y.className='mut';x.textContent=c.n+'  '+c.h;y.textContent=(c.m||'—').slice(0,16)+' · '+LAB[c.state];d.append(x,y);d.onclick=()=>edit(c);return d}));
+  $('#more').classList.toggle('hide',a.length<=lim);
+}
+function edit(c){sel=c;$('#et').textContent='No.'+c.n+'  '+c.h;$('#em').value=c.m||'';$('#ee').value=c.e||'';$('#ed').classList.remove('hide');scrollTo(0,0)}
+$('#esv').onclick=()=>{if(!sel)return;sel.m=$('#em').value.trim();sel.e=$('#ee').value.trim();dirty(sel);$('#ed').classList.add('hide');list()};
+$('#ers').onclick=()=>{if(!sel)return;fromC(F.createEmptyCard(new Date()),sel);dirty(sel);build();show();$('#ed').classList.add('hide');list()};
+$('#ecl').onclick=()=>$('#ed').classList.add('hide');
+$('#q').oninput=()=>{lim=50;list()};$('#f').onchange=()=>{lim=50;list()};$('#more').onclick=()=>{lim+=50;list()};
+
+$('#imp').onclick=()=>{
+  const have=new Set(cards.map(c=>c.n));let add=0,skip=0;
+  $('#csv').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).forEach(l=>{
+    const p=l.split(/[,\t]/),n=parseInt(p[0],10),h=(p[1]||'').trim();
+    if(!n||!h||have.has(n)){skip++;return}
+    const c=fromC(F.createEmptyCard(new Date()),{n,h,m:p.slice(2).join(',').trim()});
+    cards.push(c);have.add(n);add++;dirty(c)});
+  cards.sort((a,b)=>a.n-b.n);build();show();say(add+' 語を登録しました(スキップ '+skip+' 行)');if(add)$('#csv').value='';
+};
+$('#exp').onclick=async()=>{
+  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+  const rows=['番号,見出し語,意味,例文,状態,次回,安定度,難しさ,復習回数,失敗回数'].concat(cards.map(c=>[c.n,q(c.h),q(c.m),q(c.e),c.state,c.due,c.stability,c.difficulty,c.reps,c.lapses].join(',')));
+  try{dlf('vocab.csv',rows.join('\n'))}catch(e){say('書き出しできませんでした')}
+};
+
+function stats(){
+  let n=0,l=0,r=0,m=0,k=0;
+  for(const c of cards){if(c.state===0)n++;else if(c.state===2){r++;if(mas(c))m++}else l++;if(c.lapses>=5)k++}
+  const t=cards.length,v=[['全語',t],['未判定',n],['学習中',l],['復習中',r],['習得(21日以上)',m],['苦手',k],['習得率',t?Math.round(m/t*100)+'%':'-'],['今日の学習',T().n+T().r]];
+  $('#st').replaceChildren(...v.map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('b'),s=document.createElement('span');x.textContent=b;s.className='mut';s.textContent=a;d.append(x,s);return d}));
+  const g={};cards.forEach(c=>{const k2=ck(c),o=g[k2]||(g[k2]={t:0,m:0});o.t++;if(mas(c))o.m++});
+  $('#hm').replaceChildren(...Object.keys(g).map(Number).sort((a,b)=>a-b).map(k2=>{const d=document.createElement('div');d.className='hc';d.style.setProperty('--p',g[k2].m/g[k2].t);d.textContent=k2*CH+1;d.title=g[k2].m+'/'+g[k2].t;return d}));
+  const ds=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const o=log.days[key(d)];ds.push(o?o.n+o.r:0)}
+  const mx=Math.max(1,...ds);
+  $('#bars').replaceChildren(...ds.map(v=>{const d=document.createElement('div'),s=document.createElement('span');d.style.height=Math.round(v/mx*60)+'px';s.textContent=v;d.append(s);return d}));
+}
+$('#np').onchange=e=>{cfg.np=Math.max(0,parseInt(e.target.value,10)||0);meta();build();show()};
+$('#rt2').onchange=e=>{const v=parseFloat(e.target.value);if(v>=0.8&&v<=0.97){cfg.rt=v;mkSch();meta();show()}};
+$('#bk').onclick=async()=>{try{dlf('vocab-backup.json',JSON.stringify({v:1,cards,cfg,log}))}catch(e){say('書き出しできませんでした')}};
+$('#rs').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!Array.isArray(o.cards))throw 0;
+    cards=o.cards.filter(c=>c.n&&c.h).sort((a,b)=>a.n-b.n);if(o.cfg)Object.assign(cfg,o.cfg);if(o.log)log=o.log;mkSch();
+    cards.forEach(dirty);meta();build();show();stats();say('復元しました('+cards.length+' 語)')}catch(err){say('復元できませんでした')}
+};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['s','w','i','p'].forEach(id=>$('#'+id).classList.toggle('hide',id!==b.dataset.t));
+  if(b.dataset.t==='p')stats();if(b.dataset.t==='w')list();if(b.dataset.t==='s'){build();show()}
+});
+
+mkSch();$('#np').value=cfg.np;$('#rt2').value=cfg.rt;$('#cu').value=cn.url;$('#ck').value=cn.key;
+say(cards.length?'':'「登録」タブで見出し語を取り込んでください');
+$('#s').classList.remove('hide');build();show();st();sync();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cache()}else sync()});addEventListener('online',sync);
+</script></body></html>
