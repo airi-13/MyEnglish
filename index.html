@@ -42,9 +42,11 @@ h2{font-size:1.05rem;margin:18px 0 8px}
 <div class="box"><div class="mut" id="no"></div><div id="hw"></div>
 <button id="sp" class="b" style="margin-top:8px;flex:none;padding:4px 14px">🔊</button>
 <div id="bd" class="hide"><p class="mut" style="margin:14px 0 6px">意味(知らなかった語だけ入力)</p><textarea id="mean" rows="2" placeholder="教材で確認して入力"></textarea>
-<p class="mut" style="margin:10px 0 6px">例文(任意)</p><textarea id="ex" rows="2"></textarea></div></div>
+<p id="lp" class="mut hide" style="margin:12px 0 0;color:#d97706">何度も間違えています。「なぜその意味になるか」を自分の言葉で、または語源・関連語・自分の例文を、下に書き足しましょう。</p>
+<p class="mut" style="margin:10px 0 6px">例文・覚え方(語源や自分の言葉での説明)</p><textarea id="ex" rows="2"></textarea></div></div>
 <button id="show" class="b" style="width:100%;margin-top:12px">答えを見る</button>
 <div class="rt hide" id="rt"></div>
+<p class="mut hide" id="hint" style="text-align:center;font-size:.8rem">思い出せたかを正直に評価すると、復習間隔の精度が上がります</p>
 <div class="f"><button id="un" class="b">↩ 取り消し</button></div>
 <p class="mut" id="left" style="text-align:center">PCは Space で答え、1〜4 で評価</p>
 </section>
@@ -67,11 +69,16 @@ h2{font-size:1.05rem;margin:18px 0 8px}
 
 <section id="p" class="hide">
 <div class="g" id="st"></div>
+<p class="mut" id="pace" style="margin-top:10px"></p>
 <h2>100語ごとの習得率</h2><div class="hm" id="hm"></div>
 <h2>直近7日の学習数</h2><div class="bars" id="bars"></div>
 <h2>設定</h2>
 <p class="mut">新規カード/日(判定期間は100、その後は10〜20)</p><input id="np" type="number" min="0" max="500">
 <p class="mut">目標保持率(0.80〜0.97)</p><input id="rt2" type="number" min="0.8" max="0.97" step="0.01">
+<p class="mut">答えを見る前に思い出す時間(秒・0で無効)</p><input id="wt" type="number" min="0" max="10">
+<p class="mut">休憩を提案するまでの時間(分)</p><input id="brk" type="number" min="5" max="60">
+<p class="mut">試験日(必要なペースの計算に使う)</p><input id="exd" type="date">
+<label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="au" type="checkbox" style="width:auto">表示時に自動で読み上げる(iPhoneでは動かない場合があります)</label>
 <h2>同期(Googleスプレッドシート)</h2>
 <p class="mut">Apps Script のウェブアプリURLと合言葉(キー)。この端末にだけ保存されます。</p>
 <input id="cu" placeholder="https://script.google.com/macros/s/…/exec"><input id="ck" type="password" placeholder="キー" style="margin-top:8px">
@@ -85,7 +92,7 @@ h2{font-size:1.05rem;margin:18px 0 8px}
 <script>
 const F=window.FSRS,$=s=>document.querySelector(s),CH=100,LAB=['未判定','学習中','復習中','再学習'];
 const LS=localStorage,ld=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}},sl=(k,v)=>{try{LS.setItem(k,JSON.stringify(v))}catch(e){say('端末への保存に失敗しました')}};
-let cards=ld('vt.cards',[]),cfg=Object.assign({np:100,rt:0.9},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),cn=ld('vt.conn',{url:'',key:''}),dset=new Set(ld('vt.dirty',[])),mu=ld('vt.mu',0),syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50;
+let cards=ld('vt.cards',[]),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),cn=ld('vt.conn',{url:'',key:''}),dset=new Set(ld('vt.dirty',[])),mu=ld('vt.mu',0),syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50;
 const pad=k=>String(k).padStart(3,'0'),ck=c=>Math.floor((c.n-1)/CH),mas=c=>c.state===2&&c.scheduled_days>=21;
 const key=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 const T=()=>log.days[key()]||(log.days[key()]={n:0,r:0,m:0});
@@ -115,7 +122,7 @@ async function sync(){
     cards.forEach(c=>{if(!rem.has(c.n))dset.add(c.n)});
     cards.sort((a,b)=>a.n-b.n);
     const m=r.meta||{};
-    if(m.u>mu){if(m.cfg)Object.assign(cfg,m.cfg);if(m.log&&m.log.days)Object.entries(m.log.days).forEach(([k,v])=>{const o=log.days[k];if(!o||v.n+v.r>o.n+o.r)log.days[k]=v});mu=m.u;sl('vt.mu',mu);mkSch();$('#np').value=cfg.np;$('#rt2').value=cfg.rt}
+    if(m.u>mu){if(m.cfg)Object.assign(cfg,m.cfg);if(m.log&&m.log.days)Object.entries(m.log.days).forEach(([k,v])=>{const o=log.days[k];if(!o||v.n+v.r>o.n+o.r)log.days[k]=v});mu=m.u;sl('vt.mu',mu);mkSch();ui()}
     const out=cards.filter(c=>dset.has(c.n)),ver=new Map(out.map(c=>[c.n,c.u]));
     if(out.length||mu>(m.u||0))for(let i=0;i<Math.max(out.length,1);i+=150)await api({action:'save',cards:out.slice(i,i+150).map(enc),meta:{cfg,log,u:mu}});
     cards.forEach(c=>{if(ver.get(c.n)===c.u)dset.delete(c.n)});
@@ -124,20 +131,30 @@ async function sync(){
   syncing=false;
 }
 $('#cs').onclick=()=>{cn={url:$('#cu').value.trim(),key:$('#ck').value.trim()};sl('vt.conn',cn);sync()};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function build(){
-  const now=new Date(),d=cards.filter(c=>c.state!==0&&new Date(c.due)<=now).sort((a,b)=>new Date(a.due)-new Date(b.due));
-  const left=Math.max(0,cfg.np-T().n);
-  queue=d.concat(cards.filter(c=>c.state===0).sort((a,b)=>a.n-b.n).slice(0,left));
+  const now=new Date(),d=shuf(cards.filter(c=>c.state!==0&&new Date(c.due)<=now));
+  const nw=cards.filter(c=>c.state===0).sort((a,b)=>a.n-b.n).slice(0,Math.max(0,cfg.np-T().n));
+  queue=[];let i=0,j=0;
+  while(i<d.length||j<nw.length){if(j<nw.length&&(i>=d.length||j/nw.length<=i/d.length))queue.push(nw[j++]);else queue.push(d[i++])}
 }
+const speak=t=>{if(!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)};
+let tmr=null,ses0=Date.now(),brkOn=false,hid=0;
+function chkBreak(){if(!brkOn&&(Date.now()-ses0)/6e4>=cfg.brk){brkOn=true;say('学習を始めて '+cfg.brk+' 分たちました。ここで一度区切り、数時間あけて(できれば寝る前に)続けると定着しやすくなります。続けても大丈夫です。')}}
 function show(){
-  ['#bd','#rt'].forEach(s=>$(s).classList.add('hide'));$('#show').classList.remove('hide');
-  const c=queue[0];$('#un').disabled=!last;
-  if(!c){$('#no').textContent='残り 0 枚';$('#hw').textContent='今日の学習は完了です';$('#show').classList.add('hide');$('#sp').classList.add('hide');return}
+  clearInterval(tmr);
+  ['#bd','#rt','#hint'].forEach(s=>$(s).classList.add('hide'));$('#show').classList.remove('hide');
+  const c=queue[0],b=$('#show');$('#un').disabled=!last;
+  if(!c){b.disabled=false;$('#no').textContent='残り 0 枚';$('#hw').textContent='今日の学習は完了です';b.classList.add('hide');$('#sp').classList.add('hide');return}
   $('#sp').classList.toggle('hide',!('speechSynthesis' in window));
   $('#no').textContent='No.'+c.n+'  ・残り '+queue.length+' 枚'+(c.lapses>=5?'  ・苦手':'');
-  $('#hw').textContent=c.h;$('#mean').value=c.m||'';$('#ex').value=c.e||'';
+  $('#hw').textContent=c.h;$('#mean').value=c.m||'';$('#ex').value=c.e||'';$('#lp').classList.toggle('hide',c.lapses<3);
   const rec=sch.repeat(toC(c),new Date());
   [1,2,3,4].forEach(r=>{$('#rb'+r).lastChild.textContent=fmt(rec[r].card.due)});
+  if(cfg.auto)speak(c.h);
+  let w=cfg.wait;
+  if(w>0){b.disabled=true;b.textContent='思い出す… '+w;tmr=setInterval(()=>{w--;if(w>0)b.textContent='思い出す… '+w;else{clearInterval(tmr);b.disabled=false;b.textContent='答えを見る'}},1000)}
+  else{b.disabled=false;b.textContent='答えを見る'}
 }
 function rate(r){
   const c=queue[0];if(!c)return;
@@ -147,26 +164,27 @@ function rate(r){
   fromC(sch.next(toC(c),new Date(),r).card,c);
   t.m=cards.filter(mas).length;last={c,snap,isNew};
   queue.shift();if(new Date(c.due)-new Date()<20*60000)queue.push(c);
-  dirty(c);svLog();show();
+  dirty(c);svLog();chkBreak();show();
 }
 $('#un').onclick=()=>{
   if(!last)return;const{c,snap,isNew}=last,t=T();
   Object.keys(snap).forEach(k=>c[k]=snap[k]);isNew?t.n--:t.r--;
   queue=queue.filter(x=>x!==c);queue.unshift(c);last=null;dirty(c);svLog();show();
 };
-$('#show').onclick=()=>{if(!queue[0])return;['#bd','#rt'].forEach(s=>$(s).classList.remove('hide'));$('#show').classList.add('hide')};
-$('#sp').onclick=()=>{const c=queue[0];if(!c)return;const u=new SpeechSynthesisUtterance(c.h);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)};
+$('#show').onclick=()=>{if(!queue[0])return;['#bd','#rt','#hint'].forEach(s=>$(s).classList.remove('hide'));$('#show').classList.add('hide')};
+$('#sp').onclick=()=>{const c=queue[0];if(c)speak(c.h)};
 [['もう一度',1,'#dc2626'],['難しい',2,'#d97706'],['良い',3,'#16a34a'],['簡単',4,'#2563eb']].forEach(([t,r,bg])=>{
   const b=document.createElement('button');b.id='rb'+r;b.style.background=bg;b.append(t,document.createElement('small'));b.onclick=()=>rate(r);$('#rt').appendChild(b)});
 document.addEventListener('keydown',e=>{
   if(/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)||$('#s').classList.contains('hide'))return;
-  if(e.key===' '||e.key==='Enter'){if(!$('#show').classList.contains('hide')){e.preventDefault();$('#show').click()}}
+  if(e.key===' '||e.key==='Enter'){if(!$('#show').classList.contains('hide')&&!$('#show').disabled){e.preventDefault();$('#show').click()}}
   else if(/^[1-4]$/.test(e.key)&&!$('#rt').classList.contains('hide'))rate(+e.key);
 });
 
 function list(){
   const q=$('#q').value.trim().toLowerCase(),f=$('#f').value;
   const a=cards.filter(c=>(!q||String(c.n)===q||c.h.toLowerCase().includes(q)||(c.m||'').includes(q))&&(f==='all'||(f==='new'&&c.state===0)||(f==='lrn'&&(c.state===1||c.state===3))||(f==='rev'&&c.state===2)||(f==='mas'&&mas(c))||(f==='lch'&&c.lapses>=5)));
+  if(f==='lch')a.sort((x,y)=>y.lapses-x.lapses);
   $('#cnt').textContent=a.length+' 語';
   $('#ls').replaceChildren(...a.slice(0,lim).map(c=>{const d=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span');
     d.className='row';y.className='mut';x.textContent=c.n+'  '+c.h;y.textContent=(c.m||'—').slice(0,16)+' · '+LAB[c.state];d.append(x,y);d.onclick=()=>edit(c);return d}));
@@ -193,11 +211,18 @@ $('#exp').onclick=async()=>{
   try{dlf('vocab.csv',rows.join('\n'))}catch(e){say('書き出しできませんでした')}
 };
 
+function streak(){let k=0;const d=new Date();for(let i=0;i<400;i++){const o=log.days[key(d)];if(o&&o.n+o.r>0)k++;else if(i>0)break;d.setDate(d.getDate()-1)}return k}
+function ui(){$('#np').value=cfg.np;$('#rt2').value=cfg.rt;$('#wt').value=cfg.wait;$('#brk').value=cfg.brk;$('#exd').value=cfg.exam;$('#au').checked=!!cfg.auto}
+function pace(n){
+  const dl=Math.ceil((new Date(cfg.exam+'T00:00:00')-new Date())/864e5);
+  $('#pace').textContent=dl>0?'試験まで '+dl+' 日。習得(間隔21日以上)には時間がかかるため、新規の導入は試験の約30日前までに終えるのが目安です。未判定 '+n+' 語 ÷ 残り '+Math.max(1,dl-30)+' 日 ≒ 1日 '+Math.ceil(n/Math.max(1,dl-30))+' 語。':'試験日を設定すると、必要なペースを表示します。';
+}
 function stats(){
   let n=0,l=0,r=0,m=0,k=0;
   for(const c of cards){if(c.state===0)n++;else if(c.state===2){r++;if(mas(c))m++}else l++;if(c.lapses>=5)k++}
-  const t=cards.length,v=[['全語',t],['未判定',n],['学習中',l],['復習中',r],['習得(21日以上)',m],['苦手',k],['習得率',t?Math.round(m/t*100)+'%':'-'],['今日の学習',T().n+T().r]];
+  const t=cards.length,v=[['全語',t],['未判定',n],['学習中',l],['復習中',r],['習得(21日以上)',m],['苦手',k],['習得率',t?Math.round(m/t*100)+'%':'-'],['今日の学習',T().n+T().r],['連続学習日数',streak()]];
   $('#st').replaceChildren(...v.map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('b'),s=document.createElement('span');x.textContent=b;s.className='mut';s.textContent=a;d.append(x,s);return d}));
+  pace(n);
   const g={};cards.forEach(c=>{const k2=ck(c),o=g[k2]||(g[k2]={t:0,m:0});o.t++;if(mas(c))o.m++});
   $('#hm').replaceChildren(...Object.keys(g).map(Number).sort((a,b)=>a-b).map(k2=>{const d=document.createElement('div');d.className='hc';d.style.setProperty('--p',g[k2].m/g[k2].t);d.textContent=k2*CH+1;d.title=g[k2].m+'/'+g[k2].t;return d}));
   const ds=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const o=log.days[key(d)];ds.push(o?o.n+o.r:0)}
@@ -205,6 +230,10 @@ function stats(){
   $('#bars').replaceChildren(...ds.map(v=>{const d=document.createElement('div'),s=document.createElement('span');d.style.height=Math.round(v/mx*60)+'px';s.textContent=v;d.append(s);return d}));
 }
 $('#np').onchange=e=>{cfg.np=Math.max(0,parseInt(e.target.value,10)||0);meta();build();show()};
+$('#wt').onchange=e=>{cfg.wait=Math.min(10,Math.max(0,parseInt(e.target.value,10)||0));meta()};
+$('#brk').onchange=e=>{cfg.brk=Math.min(60,Math.max(5,parseInt(e.target.value,10)||20));meta()};
+$('#exd').onchange=e=>{cfg.exam=e.target.value||cfg.exam;meta();stats()};
+$('#au').onchange=e=>{cfg.auto=e.target.checked;meta()};
 $('#rt2').onchange=e=>{const v=parseFloat(e.target.value);if(v>=0.8&&v<=0.97){cfg.rt=v;mkSch();meta();show()}};
 $('#bk').onclick=async()=>{try{dlf('vocab-backup.json',JSON.stringify({v:1,cards,cfg,log}))}catch(e){say('書き出しできませんでした')}};
 $('#rs').onchange=async e=>{
@@ -219,8 +248,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.t==='p')stats();if(b.dataset.t==='w')list();if(b.dataset.t==='s'){build();show()}
 });
 
-mkSch();$('#np').value=cfg.np;$('#rt2').value=cfg.rt;$('#cu').value=cn.url;$('#ck').value=cn.key;
+mkSch();ui();$('#cu').value=cn.url;$('#ck').value=cn.key;
 say(cards.length?'':'「登録」タブで見出し語を取り込んでください');
 $('#s').classList.remove('hide');build();show();st();sync();
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cache()}else sync()});addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();cache()}else{if(Date.now()-hid>6e5){ses0=Date.now();brkOn=false}sync()}});addEventListener('online',sync);
 </script></body></html>
