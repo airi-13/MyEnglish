@@ -123,8 +123,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <label class="fld">休憩を提案するまでの時間(分)<input id="brk" type="number" min="5" max="60"></label>
 <label class="fld">試験日(必要なペースの計算に使います)<input id="exd" type="date"></label>
 <label class="chk"><input id="au" type="checkbox"><span>表示時に自動で読み上げる<small>iPhoneでは動かない場合があります</small></span></label>
-<h2>同期(Googleスプレッドシート)</h2><p class="mut" style="margin:0 0 8px">Apps Script のウェブアプリURLと合言葉(キー)。この端末にだけ保存されます。</p>
-<input id="cu" placeholder="https://script.google.com/macros/s/…/exec"><input id="ck" type="password" placeholder="キー" style="margin-top:8px">
+<h2>同期(GitHub)</h2><p class="mut" style="margin:0 0 8px">非公開リポジトリの <code>data</code> ブランチに保存します。トークンは、この端末にだけ保存されます。</p>
+<input id="cr" placeholder="airi-13/MyEnglishRecord"><input id="ck" type="password" placeholder="アクセストークン(Contents: Read and write)" style="margin-top:8px">
 <div class="btns"><button id="cs" class="cta sm">保存して同期</button></div>
 <h2>バックアップ</h2><div class="btns" style="margin-top:0"><button id="bk" class="ghost">JSONで書き出す</button></div>
 <label class="fld">復元(いまのデータを置き換えます)<input id="rs" type="file" accept=".json,application/json"></label>
@@ -140,7 +140,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <script>
 const F=window.FSRS,$=s=>document.querySelector(s),CH=100,LAB=['未判定','学習中','復習中','再学習'];
 const LS=localStorage,ld=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}},sl=(k,v)=>{try{LS.setItem(k,JSON.stringify(v))}catch(e){say('端末への保存に失敗しました')}};
-let cards=ld('vt.cards',[]),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),cn=ld('vt.conn',{url:'',key:''}),dset=new Set(ld('vt.dirty',[])),mu=ld('vt.mu',0),syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50;
+let cards=ld('vt.cards',[]),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),cn=Object.assign({repo:'airi-13/MyEnglishRecord',br:'data',key:''},ld('vt.conn',{})),dset=new Set(ld('vt.dirty',[])),mu=ld('vt.mu',0),syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50;
 const pad=k=>String(k).padStart(3,'0'),ck=c=>Math.floor((c.n-1)/CH),mas=c=>c.state===2&&c.scheduled_days>=21;
 const key=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 const T=()=>log.days[key()]||(log.days[key()]={n:0,r:0,m:0});
@@ -151,34 +151,66 @@ const mkSch=()=>{sch=F.fsrs(F.generatorParameters({request_retention:cfg.rt,enab
 const fmt=d=>{const m=(d-new Date())/60000;return m<60?Math.max(1,Math.round(m))+'分':m<1440?Math.round(m/60)+'時間':m<43200?Math.round(m/1440)+'日':Math.round(m/43200)+'か月'};
 const later=(k,fn,ms=600)=>{clearTimeout(tm[k]);tm[k]=setTimeout(fn,ms)};
 const cache=()=>{sl('vt.cards',cards);sl('vt.cfg',cfg);sl('vt.log',log);sl('vt.dirty',[...dset])};
-const meta=()=>{mu=Date.now();sl('vt.mu',mu);later('c',cache,300);later('sync',sync,2500)};
-const dirty=c=>{c.u=Date.now();dset.add(c.n);later('c',cache,300);later('sync',sync,2500)};
+const meta=()=>{mu=Date.now();sl('vt.mu',mu);later('c',cache,300);later('sync',sync,15000)};
+const dirty=c=>{c.u=Date.now();dset.add(c.n);later('c',cache,300);later('sync',sync,15000)};
 function svLog(){const ks=Object.keys(log.days).sort();while(ks.length>60)delete log.days[ks.shift()];meta()}
-const st=t=>{$('#sst').textContent=t||(!cn.url?'この端末のみ':dset.size?'同期待ち '+dset.size+' 件':'同期済み');$('#sst').dataset.s=t?'busy':!cn.url?'off':dset.size?'wait':'ok'};
+const st=t=>{$('#sst').textContent=t||(!cn.key?'この端末のみ':dset.size?'同期待ち '+dset.size+' 件':'同期済み');$('#sst').dataset.s=t?'busy':!cn.key?'off':dset.size?'wait':'ok'};
 const dlf=(n,d)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=n;a.click()};
-const N=v=>Number(v)||0;
-const enc=c=>({n:c.n,h:c.h,m:c.m||'',e:c.e||'',due:+new Date(c.due),stability:c.stability,difficulty:c.difficulty,elapsed_days:c.elapsed_days,scheduled_days:c.scheduled_days,reps:c.reps,lapses:c.lapses,learning_steps:c.learning_steps,state:c.state,last_review:c.last_review?+new Date(c.last_review):'',u:c.u||0});
-const dec=r=>({n:N(r.n),h:String(r.h),m:String(r.m||''),e:String(r.e||''),due:new Date(N(r.due)).toISOString(),stability:N(r.stability),difficulty:N(r.difficulty),elapsed_days:N(r.elapsed_days),scheduled_days:N(r.scheduled_days),reps:N(r.reps),lapses:N(r.lapses),learning_steps:N(r.learning_steps),state:N(r.state),last_review:r.last_review===''||r.last_review==null?null:new Date(N(r.last_review)).toISOString(),u:N(r.u)});
-async function api(b){const r=await fetch(cn.url,{method:'POST',body:JSON.stringify(Object.assign({key:cn.key},b))});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+let shaMap=ld('vt.sha',{}),ru=ld('vt.ru',0),brOk=false;
+const b64=t=>btoa(unescape(encodeURIComponent(t)));
+async function gh(p,{m='GET',b,raw}={}){
+  const r=await fetch('https://api.github.com/repos/'+cn.repo+p,{method:m,cache:'no-store',body:b?JSON.stringify(b):undefined,
+    headers:Object.assign({Authorization:'Bearer '+cn.key,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},b?{'Content-Type':'application/json'}:{})});
+  if(r.status===404)return null;
+  if(!r.ok){const e=new Error(r.status===401?'トークンが無効か、期限切れです':r.status===403?'権限がありません':(r.status===409||r.status===422)?'conflict':'通信エラー('+r.status+')');throw e}
+  return raw?r.text():r.json();
+}
+async function ensureBranch(){
+  if(brOk)return;
+  if(!(await gh('/branches/'+cn.br))){
+    const def=(await gh('')).default_branch,ref=await gh('/git/ref/heads/'+def);
+    await gh('/git/refs',{m:'POST',b:{ref:'refs/heads/'+cn.br,sha:ref.object.sha}});
+  }
+  brOk=true;
+}
+function mergeCards(arr,k){
+  const loc=new Map(cards.map(c=>[c.n,c])),rn=new Set();
+  arr.forEach(d=>{rn.add(d.n);const l=loc.get(d.n);
+    if(!l)cards.push(d);else if((d.u||0)>(l.u||0)){Object.assign(l,d);dset.delete(d.n)}else if((l.u||0)>(d.u||0))dset.add(d.n)});
+  cards.forEach(c=>{if(ck(c)===k&&!rn.has(c.n))dset.add(c.n)});
+}
+async function put(path,obj){
+  const body={message:'sync '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64(JSON.stringify(obj)),branch:cn.br};
+  if(shaMap[path])body.sha=shaMap[path];
+  try{const r=await gh('/contents/'+path,{m:'PUT',b:body});shaMap[path]=r.content.sha;sl('vt.sha',shaMap)}
+  catch(e){if(e.message==='conflict'){delete shaMap[path];sl('vt.sha',shaMap);later('sync',sync,3000);throw new Error('他の端末と競合したため、もう一度同期します')}throw e}
+}
 async function sync(){
-  if(!cn.url||!cn.key||syncing){st();return}
+  if(!cn.repo||!cn.key||syncing){st();return}
   syncing=true;st('同期中…');
   try{
-    const r=await api({action:'load'}),loc=new Map(cards.map(c=>[c.n,c])),rem=new Set();
-    r.cards.forEach(x=>{const d=dec(x);rem.add(d.n);const l=loc.get(d.n);
-      if(!l)cards.push(d);else if(d.u>(l.u||0)){Object.assign(l,d);dset.delete(d.n)}else if((l.u||0)>d.u)dset.add(d.n)});
-    cards.forEach(c=>{if(!rem.has(c.n))dset.add(c.n)});
+    await ensureBranch();
+    const dir=(await gh('/contents/vocab?ref='+cn.br))||[],seen=new Set();
+    const files=dir.filter(f=>/^v\d+\.json$/.test(f.name)),mf=dir.find(f=>f.name==='meta.json');
+    const todo=files.filter(f=>shaMap[f.path]!==f.sha);
+    for(let i=0;i<todo.length;i+=6)await Promise.all(todo.slice(i,i+6).map(async f=>{
+      const t=await gh('/contents/'+f.path+'?ref='+cn.br,{raw:true});mergeCards(JSON.parse(t).cards||[],+f.name.slice(1,-5));shaMap[f.path]=f.sha}));
+    files.forEach(f=>seen.add(+f.name.slice(1,-5)));
+    cards.forEach(c=>{if(!seen.has(ck(c)))dset.add(c.n)});
     cards.sort((a,b)=>a.n-b.n);
-    const m=r.meta||{};
-    if(m.u>mu){if(m.cfg)Object.assign(cfg,m.cfg);if(m.log&&m.log.days)Object.entries(m.log.days).forEach(([k,v])=>{const o=log.days[k];if(!o||v.n+v.r>o.n+o.r)log.days[k]=v});mu=m.u;sl('vt.mu',mu);mkSch();ui()}
-    const out=cards.filter(c=>dset.has(c.n)),ver=new Map(out.map(c=>[c.n,c.u]));
-    if(out.length||mu>(m.u||0))for(let i=0;i<Math.max(out.length,1);i+=150)await api({action:'save',cards:out.slice(i,i+150).map(enc),meta:{cfg,log,u:mu}});
+    if(mf&&shaMap[mf.path]!==mf.sha){
+      const m=JSON.parse(await gh('/contents/'+mf.path+'?ref='+cn.br,{raw:true}));ru=m.u||0;sl('vt.ru',ru);shaMap[mf.path]=mf.sha;
+      if(m.u>mu){if(m.cfg)Object.assign(cfg,m.cfg);if(m.log&&m.log.days)Object.entries(m.log.days).forEach(([k,v])=>{const o=log.days[k];if(!o||v.n+v.r>o.n+o.r)log.days[k]=v});mu=m.u;sl('vt.mu',mu);mkSch();ui()}
+    }
+    const ver=new Map(cards.filter(c=>dset.has(c.n)).map(c=>[c.n,c.u]));
+    for(const k of new Set(cards.filter(c=>dset.has(c.n)).map(ck)))await put('vocab/v'+pad(k)+'.json',{cards:cards.filter(c=>ck(c)===k)});
+    if(mu>ru){await put('vocab/meta.json',{cfg,log,u:mu});ru=mu;sl('vt.ru',ru)}
     cards.forEach(c=>{if(ver.get(c.n)===c.u)dset.delete(c.n)});
     cache();st();if(!last&&!queue.length){build();show()}
   }catch(e){st('同期できません('+(e.message||'通信エラー')+')・待機 '+dset.size+' 件')}
   syncing=false;
 }
-$('#cs').onclick=()=>{cn={url:$('#cu').value.trim(),key:$('#ck').value.trim()};sl('vt.conn',cn);sync()};
+$('#cs').onclick=()=>{cn={repo:$('#cr').value.trim(),br:'data',key:$('#ck').value.trim()};brOk=false;sl('vt.conn',cn);sync()};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function build(){
   const now=new Date(),d=shuf(cards.filter(c=>c.state!==0&&new Date(c.due)<=now));
@@ -303,8 +335,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.t==='p')stats();if(b.dataset.t==='w')list();if(b.dataset.t==='s'){build();show()}
 });
 
-mkSch();ui();$('#cu').value=cn.url;$('#ck').value=cn.key;
+mkSch();ui();$('#cr').value=cn.repo;$('#ck').value=cn.key;
 say(cards.length?'':'「登録」タブで見出し語を取り込んでください');
 $('#s').classList.remove('hide');build();show();st();sync();
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();cache()}else{if(Date.now()-hid>6e5){ses0=Date.now();brkOn=false}sync()}});addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();cache();sync()}else{if(Date.now()-hid>6e5){ses0=Date.now();brkOn=false}sync()}});addEventListener('online',sync);
 </script></body></html>
