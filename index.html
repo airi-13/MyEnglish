@@ -4,90 +4,138 @@
 <title>単語帳トレーナー</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#2563eb">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
-:root{--bg:#fff;--fg:#1d1d1f;--mut:#6b7280;--card:#f4f5f7;--bd:#e5e7eb;--acc:#2563eb;--hm:rgba(37,99,235,.4);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111214;--fg:#ececee;--mut:#9aa0a6;--card:#1c1e22;--bd:#2c2f35}}
-:root[data-theme="dark"]{--bg:#111214;--fg:#ececee;--mut:#9aa0a6;--card:#1c1e22;--bd:#2c2f35}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
-main{max-width:560px;margin:0 auto;padding:12px 16px 40px}
-nav{display:flex;gap:6px;margin-bottom:14px}
-nav button,.b{flex:1;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
-nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px;text-align:center}
-#hw{font-size:2.1rem;font-weight:700;word-break:break-all}
-.mut{color:var(--mut);font-size:.9rem}
-textarea,input,select{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit}
-.rt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
-.rt button{padding:10px 2px;border:0;border-radius:10px;color:#fff;font:inherit;font-size:.9rem;cursor:pointer}
-.rt small{display:block;opacity:.85;font-size:.7rem}
-.g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.g div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}
-.g b{display:block;font-size:1.5rem}
-.hm{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-.hc{background:linear-gradient(to top,var(--hm) calc(var(--p)*100%),var(--card) 0);border:1px solid var(--bd);border-radius:6px;font-size:.7rem;padding:8px 0;text-align:center}
-.bars{display:flex;gap:6px;align-items:flex-end;height:80px}
-.bars div{flex:1;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px;position:relative}
-.bars span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:.7rem;color:var(--mut)}
-.row{display:flex;justify-content:space-between;gap:8px;padding:10px 4px;border-bottom:1px solid var(--bd);cursor:pointer}
-h2{font-size:1.05rem;margin:18px 0 8px}
-.hide{display:none}
-.f{display:flex;gap:8px;margin-top:8px}
-</style></head><body><main>
-<nav><button data-t="s" class="on">学習</button><button data-t="w">語</button><button data-t="i">登録</button><button data-t="p">進捗</button></nav>
-<p id="sst" class="mut" style="margin:-6px 0 8px;font-size:.8rem"></p>
-<p id="msg" class="mut hide"></p>
-
+:root{color-scheme:light dark;--paper:#f7f8fa;--ink:#1c2233;--mut:#667085;--line:#dde0e8;--red:#d2362d;--sheet:#d2362d;--mark:#ffe14d;--nav:#2e4a9a;--r1:#d2362d;--r2:#d98400;--r3:#2e4a9a;--r4:#1e8e6e;--tile:#eef0f5;font-family:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#11141b;--ink:#e8eaf0;--mut:#9aa3b5;--line:#2a2f3c;--red:#ff8479;--sheet:#8a2a24;--mark:#e8c340;--nav:#8fa8ff;--tile:#1a1e28}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6;padding-top:env(safe-area-inset-top,0px)}
+header{display:flex;justify-content:space-between;align-items:center;max-width:560px;margin:0 auto;padding:12px 20px 4px}
+header b{font-size:1.1rem;font-weight:900;letter-spacing:.02em}
+#sst{font-size:.75rem;color:var(--mut);display:flex;align-items:center;gap:6px}
+#sst::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mut)}
+#sst[data-s="ok"]::before{background:var(--r4)}#sst[data-s="wait"]::before{background:var(--r2)}#sst[data-s="busy"]::before{background:var(--nav)}
+main{max-width:560px;margin:0 auto;padding:4px 20px calc(88px + env(safe-area-inset-bottom,0px))}
+.toast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 52px);z-index:5;max-width:528px;margin:0 auto;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:10px;font-size:.88rem}
+.hide{display:none!important}
+.mut{color:var(--mut);font-size:.88rem}
+h2{font-size:1.05rem;font-weight:700;margin:28px 0 8px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--nav);outline-offset:2px}
+#s{display:flex;flex-direction:column;min-height:calc(100dvh - 130px - env(safe-area-inset-bottom,0px))}
+.prog{height:6px;background:var(--tile);border-radius:3px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;width:0;background:var(--mark);transition:width .3s}
+.pgt{margin:6px 0 0;font-size:.8rem;color:var(--mut);text-align:right}
+.page{margin-top:22px}
+.no{margin:0;font-size:.85rem;color:var(--mut);display:flex;gap:10px;align-items:center}
+.no em{font-style:normal;font-size:.75rem;font-weight:700;background:var(--mark);color:#1c2233;padding:1px 8px;border-radius:4px}
+.hwrow{display:flex;align-items:center;gap:12px;margin-top:2px}
+#hw{margin:0;font-size:clamp(2.6rem,12vw,3.8rem);font-weight:900;letter-spacing:-.02em;line-height:1.1;word-break:break-all}
+#sp{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:1.1rem}
+.ans{position:relative;margin-top:22px;border-radius:6px;overflow:hidden;min-height:176px}
+.under{padding:14px 4px 14px 14px;color:var(--red)}
+.under label{display:block;font-size:.75rem;color:var(--mut);margin-top:10px}
+.under textarea{margin-top:4px;color:var(--red);font-weight:700}
+.sheet{position:absolute;inset:0;background:var(--sheet);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;letter-spacing:.06em;transition:transform .28s cubic-bezier(.2,.7,.2,1)}
+.sheet.open{transform:translateY(102%)}
+.sheet i{position:absolute;left:0;top:0;height:5px;width:0;background:var(--mark)}
+.note{margin:12px 0 0;padding:8px 10px;border-left:4px solid var(--mark);background:var(--tile);color:var(--ink);font-size:.85rem}
+textarea,input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:inherit}
+.dock{margin-top:auto;padding-top:18px;position:relative}
+.cta{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--ink);color:var(--paper);font-size:1.05rem;font-weight:700}
+.cta:disabled{opacity:.45}.cta.sm{width:auto;min-height:44px;padding:0 22px;font-size:.95rem}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px}
+.ghost:disabled{opacity:.4}
+#un{position:absolute;right:0;top:-18px;min-height:36px;border:0;font-size:.8rem;color:var(--mut)}
+.rt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rt button{min-height:64px;border:0;border-radius:12px;color:#fff;font-weight:700;font-size:.95rem;line-height:1.3}
+.rt small{display:block;font-size:.72rem;font-weight:500;opacity:.9}
+.r1{background:var(--r1)}.r2{background:var(--r2)}.r3{background:#2e4a9a}.r4{background:var(--r4)}
+.hint{margin:10px 0 0;text-align:center;font-size:.75rem;color:var(--mut)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:4}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;border:0;border-top:3px solid transparent;background:transparent;color:var(--mut);font-size:.7rem}
+nav button.on{color:var(--ink);font-weight:700;border-top-color:var(--mark)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.find{display:flex;gap:8px;margin-top:10px}.find select{width:auto}
+.row{display:flex;gap:12px;align-items:baseline;padding:12px 0 12px 12px;border-bottom:1px solid var(--line);border-left:4px solid var(--line);cursor:pointer}
+.row[data-s="1"],.row[data-s="3"]{border-left-color:var(--r2)}.row[data-s="2"]{border-left-color:var(--nav)}.row[data-s="m"]{border-left-color:var(--r4)}
+.row span:first-child{font-weight:700;white-space:nowrap}.row span:last-child{color:var(--mut);font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edit{padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:8px}
+.edit label,.fld{display:block;font-size:.8rem;color:var(--mut);margin-top:10px}
+.btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.wide{width:100%;margin-top:10px}
+.hm{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.hm:empty::before{content:"語を登録すると、ここに進み具合が出ます";grid-column:1/-1;color:var(--mut);font-size:.88rem}
+.hc{background:linear-gradient(to top,var(--mark) calc(var(--p)*100%),var(--tile) 0);border-radius:4px;padding:12px 0;text-align:center;font-size:.72rem;font-weight:700;color:var(--ink)}
+.g{display:grid;grid-template-columns:repeat(2,1fr);gap:0 20px;margin-top:22px}
+.g div{padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline}
+.g b{font-size:1.25rem;font-weight:900;order:2}
+.bars{display:flex;gap:8px;align-items:flex-end;height:90px;padding-top:18px}
+.bars div{flex:1;background:var(--ink);border-radius:4px 4px 0 0;min-height:2px;position:relative;opacity:.85}
+.bars span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:.72rem;color:var(--mut)}
+.fld input[type=number],.fld input[type=date]{margin-top:4px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:.95rem}.chk input{width:22px;height:22px;margin-top:2px}.chk small{display:block;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<header><b>単語帳</b><span id="sst" data-s="off"></span></header>
+<p id="msg" class="toast hide"></p>
+<main>
 <section id="s" class="hide">
-<div class="box"><div class="mut" id="no"></div><div id="hw"></div>
-<button id="sp" class="b" style="margin-top:8px;flex:none;padding:4px 14px">🔊</button>
-<div id="bd" class="hide"><p class="mut" style="margin:14px 0 6px">意味(知らなかった語だけ入力)</p><textarea id="mean" rows="2" placeholder="教材で確認して入力"></textarea>
-<p id="lp" class="mut hide" style="margin:12px 0 0;color:#d97706">何度も間違えています。「なぜその意味になるか」を自分の言葉で、または語源・関連語・自分の例文を、下に書き足しましょう。</p>
-<p class="mut" style="margin:10px 0 6px">例文・覚え方(語源や自分の言葉での説明)</p><textarea id="ex" rows="2"></textarea></div></div>
-<button id="show" class="b" style="width:100%;margin-top:12px">答えを見る</button>
-<div class="rt hide" id="rt"></div>
-<p class="mut hide" id="hint" style="text-align:center;font-size:.8rem">思い出せたかを正直に評価すると、復習間隔の精度が上がります</p>
-<div class="f"><button id="un" class="b">↩ 取り消し</button></div>
-<p class="mut" id="left" style="text-align:center">PCは Space で答え、1〜4 で評価</p>
+<div class="prog" aria-hidden="true"><i id="pg"></i></div><p class="pgt" id="pgt"></p>
+<article class="page">
+<p class="no"><span id="no"></span><em id="bad" class="hide">苦手</em></p>
+<div class="hwrow"><h1 id="hw"></h1><button id="sp" aria-label="発音を聞く">🔊</button></div>
+<div class="ans">
+<div id="bd" class="under"><label>意味(知らなかった語だけ入力)<textarea id="mean" rows="2" placeholder="教材で確認して入力"></textarea></label>
+<p id="lp" class="note hide">何度も間違えています。「なぜその意味になるか」を自分の言葉で、または語源・関連語・自分の例文を、下に書き足しましょう。</p>
+<label>例文・覚え方(語源や自分の言葉での説明)<textarea id="ex" rows="2"></textarea></label></div>
+<div id="sheet" class="sheet"><i id="cdbar"></i><span>思い出してから、めくる</span></div>
+</div></article>
+<div class="dock"><button id="un" class="ghost">取り消し</button>
+<button id="show" class="cta">答えを見る</button>
+<div class="rt hide" id="rt"></div><p class="hint hide" id="hint">思い出せたかを正直に評価すると、復習間隔の精度が上がります</p></div>
 </section>
 
 <section id="w" class="hide">
-<input id="q" placeholder="番号・見出し語・意味で検索">
-<select id="f" style="margin-top:8px"><option value="all">すべて</option><option value="new">未判定</option><option value="lrn">学習中</option><option value="rev">復習中</option><option value="mas">習得(21日以上)</option><option value="lch">苦手</option></select>
-<p class="mut" id="cnt"></p><div id="ed" class="box hide" style="text-align:left;margin-bottom:10px"><b id="et"></b>
-<p class="mut" style="margin:8px 0 4px">意味</p><textarea id="em" rows="2"></textarea><p class="mut" style="margin:8px 0 4px">例文</p><textarea id="ee" rows="2"></textarea>
-<div class="f"><button class="b" id="esv">保存</button><button class="b" id="ers">未判定に戻す</button><button class="b" id="ecl">閉じる</button></div></div>
-<div id="ls"></div><button id="more" class="b hide" style="width:100%;margin-top:8px">もっと見る</button>
-</section>
-
-<section id="i" class="hide">
-<h2>見出し語の登録</h2>
-<p class="mut">1行に「番号,見出し語」(意味は任意で3列目)。登録済みの番号は飛ばします。</p>
-<textarea id="csv" rows="8" placeholder="1,abandon&#10;2,ability"></textarea>
-<div class="f"><button class="b" id="imp">取り込む</button><button class="b" id="exp">CSV書き出し</button></div>
+<div class="find"><input id="q" type="search" placeholder="番号・見出し語・意味で検索"><select id="f"><option value="all">すべて</option><option value="new">未判定</option><option value="lrn">学習中</option><option value="rev">復習中</option><option value="mas">習得</option><option value="lch">苦手</option></select></div>
+<p class="mut" id="cnt"></p>
+<div id="ed" class="edit hide"><b id="et"></b><label>意味<textarea id="em" rows="2"></textarea></label><label>例文・覚え方<textarea id="ee" rows="2"></textarea></label>
+<div class="btns"><button id="esv" class="cta sm">保存</button><button id="ers" class="ghost">未判定に戻す</button><button id="ecl" class="ghost">閉じる</button></div></div>
+<div id="ls"></div><button id="more" class="ghost wide hide">もっと見る</button>
 </section>
 
 <section id="p" class="hide">
-<div class="g" id="st"></div>
-<p class="mut" id="pace" style="margin-top:10px"></p>
-<h2>100語ごとの習得率</h2><div class="hm" id="hm"></div>
+<h2 style="margin-top:14px">習得した範囲</h2><p class="mut" style="margin:0 0 10px">100語ごとに、習得(間隔21日以上)した割合を蛍光ペンで塗っています。</p>
+<div class="hm" id="hm"></div>
+<div class="g" id="st"></div><p class="mut" id="pace" style="margin-top:14px"></p>
 <h2>直近7日の学習数</h2><div class="bars" id="bars"></div>
-<h2>設定</h2>
-<p class="mut">新規カード/日(判定期間は100、その後は10〜20)</p><input id="np" type="number" min="0" max="500">
-<p class="mut">目標保持率(0.80〜0.97)</p><input id="rt2" type="number" min="0.8" max="0.97" step="0.01">
-<p class="mut">答えを見る前に思い出す時間(秒・0で無効)</p><input id="wt" type="number" min="0" max="10">
-<p class="mut">休憩を提案するまでの時間(分)</p><input id="brk" type="number" min="5" max="60">
-<p class="mut">試験日(必要なペースの計算に使う)</p><input id="exd" type="date">
-<label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="au" type="checkbox" style="width:auto">表示時に自動で読み上げる(iPhoneでは動かない場合があります)</label>
-<h2>同期(Googleスプレッドシート)</h2>
-<p class="mut">Apps Script のウェブアプリURLと合言葉(キー)。この端末にだけ保存されます。</p>
+</section>
+
+<section id="i" class="hide">
+<h2 style="margin-top:14px">語を登録する</h2><p class="mut" style="margin:0 0 8px">1行に「番号,見出し語」(意味は3列目に任意)。登録済みの番号は飛ばします。</p>
+<textarea id="csv" rows="6" placeholder="1,abandon&#10;2,ability"></textarea>
+<div class="btns"><button id="imp" class="cta sm">取り込む</button><button id="exp" class="ghost">CSVで書き出す</button></div>
+<h2>学習のしかた</h2>
+<label class="fld">新規カード/日(判定期間は100、その後は10〜20)<input id="np" type="number" min="0" max="500"></label>
+<label class="fld">目標保持率(0.80〜0.97)<input id="rt2" type="number" min="0.8" max="0.97" step="0.01"></label>
+<label class="fld">答えを見る前に思い出す時間(秒。0で無効)<input id="wt" type="number" min="0" max="10"></label>
+<label class="fld">休憩を提案するまでの時間(分)<input id="brk" type="number" min="5" max="60"></label>
+<label class="fld">試験日(必要なペースの計算に使います)<input id="exd" type="date"></label>
+<label class="chk"><input id="au" type="checkbox"><span>表示時に自動で読み上げる<small>iPhoneでは動かない場合があります</small></span></label>
+<h2>同期(Googleスプレッドシート)</h2><p class="mut" style="margin:0 0 8px">Apps Script のウェブアプリURLと合言葉(キー)。この端末にだけ保存されます。</p>
 <input id="cu" placeholder="https://script.google.com/macros/s/…/exec"><input id="ck" type="password" placeholder="キー" style="margin-top:8px">
-<div class="f"><button class="b" id="cs">保存して同期</button></div>
-<h2>バックアップ</h2>
-<div class="f"><button class="b" id="bk">JSON書き出し</button></div>
-<p class="mut" style="margin-top:10px">復元(現在のデータを置き換えます)</p><input id="rs" type="file" accept=".json,application/json">
+<div class="btns"><button id="cs" class="cta sm">保存して同期</button></div>
+<h2>バックアップ</h2><div class="btns" style="margin-top:0"><button id="bk" class="ghost">JSONで書き出す</button></div>
+<label class="fld">復元(いまのデータを置き換えます)<input id="rs" type="file" accept=".json,application/json"></label>
 </section>
 </main>
+<nav>
+<button data-t="s" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>学習</button>
+<button data-t="w"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>語</button>
+<button data-t="p"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>進捗</button>
+<button data-t="i"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2"/><circle cx="15" cy="16" r="2"/></svg>設定</button>
+</nav>
 <script src="vendor/ts-fsrs.umd.js"></script>
 <script>
 const F=window.FSRS,$=s=>document.querySelector(s),CH=100,LAB=['未判定','学習中','復習中','再学習'];
@@ -106,7 +154,7 @@ const cache=()=>{sl('vt.cards',cards);sl('vt.cfg',cfg);sl('vt.log',log);sl('vt.d
 const meta=()=>{mu=Date.now();sl('vt.mu',mu);later('c',cache,300);later('sync',sync,2500)};
 const dirty=c=>{c.u=Date.now();dset.add(c.n);later('c',cache,300);later('sync',sync,2500)};
 function svLog(){const ks=Object.keys(log.days).sort();while(ks.length>60)delete log.days[ks.shift()];meta()}
-const st=t=>{$('#sst').textContent=t||(!cn.url?'同期: 未設定(この端末のみ保存)':dset.size?'同期待ち '+dset.size+' 件':'同期済み ✓')};
+const st=t=>{$('#sst').textContent=t||(!cn.url?'この端末のみ':dset.size?'同期待ち '+dset.size+' 件':'同期済み');$('#sst').dataset.s=t?'busy':!cn.url?'off':dset.size?'wait':'ok'};
 const dlf=(n,d)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=n;a.click()};
 const N=v=>Number(v)||0;
 const enc=c=>({n:c.n,h:c.h,m:c.m||'',e:c.e||'',due:+new Date(c.due),stability:c.stability,difficulty:c.difficulty,elapsed_days:c.elapsed_days,scheduled_days:c.scheduled_days,reps:c.reps,lapses:c.lapses,learning_steps:c.learning_steps,state:c.state,last_review:c.last_review?+new Date(c.last_review):'',u:c.u||0});
@@ -137,23 +185,30 @@ function build(){
   const nw=cards.filter(c=>c.state===0).sort((a,b)=>a.n-b.n).slice(0,Math.max(0,cfg.np-T().n));
   queue=[];let i=0,j=0;
   while(i<d.length||j<nw.length){if(j<nw.length&&(i>=d.length||j/nw.length<=i/d.length))queue.push(nw[j++]);else queue.push(d[i++])}
+  qt=queue.length;
 }
 const speak=t=>{if(!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)};
-let tmr=null,ses0=Date.now(),brkOn=false,hid=0;
+let tmr=null,ses0=Date.now(),brkOn=false,hid=0,qt=0;
 function chkBreak(){if(!brkOn&&(Date.now()-ses0)/6e4>=cfg.brk){brkOn=true;say('学習を始めて '+cfg.brk+' 分たちました。ここで一度区切り、数時間あけて(できれば寝る前に)続けると定着しやすくなります。続けても大丈夫です。')}}
 function show(){
   clearInterval(tmr);
-  ['#bd','#rt','#hint'].forEach(s=>$(s).classList.add('hide'));$('#show').classList.remove('hide');
-  const c=queue[0],b=$('#show');$('#un').disabled=!last;
-  if(!c){b.disabled=false;$('#no').textContent='残り 0 枚';$('#hw').textContent='今日の学習は完了です';b.classList.add('hide');$('#sp').classList.add('hide');return}
+  const c=queue[0],b=$('#show'),sh=$('#sheet'),bd=$('#bd');
+  ['#rt','#hint'].forEach(x=>$(x).classList.add('hide'));b.classList.remove('hide');$('#un').disabled=!last;
+  {const dn=T().n+T().r;$('#pg').style.width=(dn+queue.length?Math.round(dn/(dn+queue.length)*100):0)+'%'}
+  sh.classList.remove('open');bd.inert=true;
+  if(!c){b.disabled=false;b.classList.add('hide');['#bd','#sheet','#sp','#bad'].forEach(x=>$(x).classList.add('hide'));$('#no').textContent='';$('#hw').textContent='今日の学習は完了です';$('#pgt').textContent='お疲れさまでした';return}
+  ['#bd','#sheet'].forEach(x=>$(x).classList.remove('hide'));
+  $('#pgt').textContent='残り '+queue.length+' 枚';
   $('#sp').classList.toggle('hide',!('speechSynthesis' in window));
-  $('#no').textContent='No.'+c.n+'  ・残り '+queue.length+' 枚'+(c.lapses>=5?'  ・苦手':'');
+  $('#no').textContent='No.'+c.n;$('#bad').classList.toggle('hide',c.lapses<5);
   $('#hw').textContent=c.h;$('#mean').value=c.m||'';$('#ex').value=c.e||'';$('#lp').classList.toggle('hide',c.lapses<3);
   const rec=sch.repeat(toC(c),new Date());
   [1,2,3,4].forEach(r=>{$('#rb'+r).lastChild.textContent=fmt(rec[r].card.due)});
   if(cfg.auto)speak(c.h);
+  const bar=$('#cdbar');bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;
   let w=cfg.wait;
-  if(w>0){b.disabled=true;b.textContent='思い出す… '+w;tmr=setInterval(()=>{w--;if(w>0)b.textContent='思い出す… '+w;else{clearInterval(tmr);b.disabled=false;b.textContent='答えを見る'}},1000)}
+  if(w>0){b.disabled=true;b.textContent='思い出してから…';bar.style.transition='width '+w+'s linear';bar.style.width='100%';
+    tmr=setInterval(()=>{w--;if(w<=0){clearInterval(tmr);b.disabled=false;b.textContent='答えを見る'}},1000)}
   else{b.disabled=false;b.textContent='答えを見る'}
 }
 function rate(r){
@@ -171,10 +226,10 @@ $('#un').onclick=()=>{
   Object.keys(snap).forEach(k=>c[k]=snap[k]);isNew?t.n--:t.r--;
   queue=queue.filter(x=>x!==c);queue.unshift(c);last=null;dirty(c);svLog();show();
 };
-$('#show').onclick=()=>{if(!queue[0])return;['#bd','#rt','#hint'].forEach(s=>$(s).classList.remove('hide'));$('#show').classList.add('hide')};
+$('#show').onclick=()=>{if(!queue[0])return;$('#sheet').classList.add('open');$('#bd').inert=false;['#rt','#hint'].forEach(x=>$(x).classList.remove('hide'));$('#show').classList.add('hide')};
 $('#sp').onclick=()=>{const c=queue[0];if(c)speak(c.h)};
 [['もう一度',1,'#dc2626'],['難しい',2,'#d97706'],['良い',3,'#16a34a'],['簡単',4,'#2563eb']].forEach(([t,r,bg])=>{
-  const b=document.createElement('button');b.id='rb'+r;b.style.background=bg;b.append(t,document.createElement('small'));b.onclick=()=>rate(r);$('#rt').appendChild(b)});
+  const b=document.createElement('button');b.id='rb'+r;b.className='r'+r;b.append(t,document.createElement('small'));b.onclick=()=>rate(r);$('#rt').appendChild(b)});
 document.addEventListener('keydown',e=>{
   if(/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)||$('#s').classList.contains('hide'))return;
   if(e.key===' '||e.key==='Enter'){if(!$('#show').classList.contains('hide')&&!$('#show').disabled){e.preventDefault();$('#show').click()}}
@@ -187,7 +242,7 @@ function list(){
   if(f==='lch')a.sort((x,y)=>y.lapses-x.lapses);
   $('#cnt').textContent=a.length+' 語';
   $('#ls').replaceChildren(...a.slice(0,lim).map(c=>{const d=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span');
-    d.className='row';y.className='mut';x.textContent=c.n+'  '+c.h;y.textContent=(c.m||'—').slice(0,16)+' · '+LAB[c.state];d.append(x,y);d.onclick=()=>edit(c);return d}));
+    d.className='row';y.className='mut';x.textContent=c.n+'  '+c.h;y.textContent=(c.m||'—').slice(0,24);d.dataset.s=mas(c)?'m':c.state;d.append(x,y);d.onclick=()=>edit(c);return d}));
   $('#more').classList.toggle('hide',a.length<=lim);
 }
 function edit(c){sel=c;$('#et').textContent='No.'+c.n+'  '+c.h;$('#em').value=c.m||'';$('#ee').value=c.e||'';$('#ed').classList.remove('hide');scrollTo(0,0)}
