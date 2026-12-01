@@ -125,6 +125,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <label class="chk"><input id="au" type="checkbox"><span>表示時に自動で読み上げる<small>iPhoneでは動かない場合があります</small></span></label>
 <h2>同期(GitHub)</h2><p class="mut" style="margin:0 0 8px">非公開リポジトリの <code>data</code> ブランチに保存します。トークンは、この端末にだけ保存されます。</p>
 <input id="cr" placeholder="airi-13/MyEnglishRecord"><input id="ck" type="password" placeholder="アクセストークン(Contents: Read and write)" style="margin-top:8px">
+<label class="fld">トークンの期限(近づくと知らせます)<input id="ce" type="date"></label>
 <div class="btns"><button id="cs" class="cta sm">保存して同期</button></div>
 <h2>バックアップ</h2><div class="btns" style="margin-top:0"><button id="bk" class="ghost">JSONで書き出す</button></div>
 <label class="fld">復元(いまのデータを置き換えます)<input id="rs" type="file" accept=".json,application/json"></label>
@@ -154,7 +155,8 @@ const cache=()=>{sl('vt.cards',cards);sl('vt.cfg',cfg);sl('vt.log',log);sl('vt.d
 const meta=()=>{mu=Date.now();sl('vt.mu',mu);later('c',cache,300);later('sync',sync,15000)};
 const dirty=c=>{c.u=Date.now();dset.add(c.n);later('c',cache,300);later('sync',sync,15000)};
 function svLog(){const ks=Object.keys(log.days).sort();while(ks.length>60)delete log.days[ks.shift()];meta()}
-const st=t=>{$('#sst').textContent=t||(!cn.key?'この端末のみ':dset.size?'同期待ち '+dset.size+' 件':'同期済み');$('#sst').dataset.s=t?'busy':!cn.key?'off':dset.size?'wait':'ok'};
+const left=()=>cn.exp?Math.floor((new Date(cn.exp+'T23:59:59')-new Date())/864e5):99;
+const st=t=>{const w=cn.key&&left()<=14?(left()<0?'・トークン期限切れ':'・期限まであと'+left()+'日'):'';$('#sst').textContent=t||(!cn.key?'この端末のみ':(dset.size?'同期待ち '+dset.size+' 件':'同期済み')+w);$('#sst').dataset.s=t?'busy':!cn.key?'off':(dset.size||w)?'wait':'ok'};
 const dlf=(n,d)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=n;a.click()};
 let shaMap=ld('vt.sha',{}),ru=ld('vt.ru',0),brOk=false;
 const b64=t=>btoa(unescape(encodeURIComponent(t)));
@@ -210,7 +212,7 @@ async function sync(){
   }catch(e){st('同期できません('+(e.message||'通信エラー')+')・待機 '+dset.size+' 件')}
   syncing=false;
 }
-$('#cs').onclick=()=>{cn={repo:$('#cr').value.trim(),br:'data',key:$('#ck').value.trim()};brOk=false;sl('vt.conn',cn);sync()};
+$('#cs').onclick=()=>{cn={repo:$('#cr').value.trim(),br:'data',key:$('#ck').value.trim(),exp:$('#ce').value};brOk=false;sl('vt.conn',cn);sync()};
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function build(){
   const now=new Date(),d=shuf(cards.filter(c=>c.state!==0&&new Date(c.due)<=now));
@@ -335,8 +337,9 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.t==='p')stats();if(b.dataset.t==='w')list();if(b.dataset.t==='s'){build();show()}
 });
 
-mkSch();ui();$('#cr').value=cn.repo;$('#ck').value=cn.key;
+mkSch();ui();$('#cr').value=cn.repo;$('#ck').value=cn.key;$('#ce').value=cn.exp||'';
 say(cards.length?'':'「登録」タブで見出し語を取り込んでください');
 $('#s').classList.remove('hide');build();show();st();sync();
+if(cn.key&&cn.exp&&left()<=14)say(left()<0?'同期トークンの期限が切れています。設定で新しいトークンに入れ替えてください。':'同期トークンの期限まであと'+left()+'日です。設定で新しいトークンに入れ替えてください。');
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();cache();sync()}else{if(Date.now()-hid>6e5){ses0=Date.now();brkOn=false}sync()}});addEventListener('online',sync);
 </script></body></html>
