@@ -76,6 +76,20 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .bars span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:.72rem;color:var(--mut)}
 .fld input[type=number],.fld input[type=date]{margin-top:4px}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:.95rem}.chk input{width:22px;height:22px;margin-top:2px}.chk small{display:block;color:var(--mut)}
+.sn{margin:2px 0 6px}
+.sense{margin:12px 0 0}
+.sense b{font-size:.72rem;font-weight:700;background:var(--tile);color:var(--mut);padding:1px 8px;border-radius:4px;margin-right:8px}
+.sense .m{font-size:1.2rem;font-weight:700}
+.exs{margin:6px 0 0 2px;padding-left:12px;border-left:3px solid var(--mark)}
+.exs div{font-size:.88rem;color:var(--ink);font-weight:400}.exs .ja{color:var(--mut)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:.72rem;background:var(--tile);color:var(--mut);padding:1px 8px;border-radius:4px}
+.row .mm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .rf{margin-left:auto;font-size:.72rem;color:var(--mut);white-space:nowrap}
+.sed{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}
+.sed .l{display:flex;gap:6px}.sed .l input:first-child{width:72px;flex:none}
+.sed .xx{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px}
+.del{min-height:36px;min-width:36px;border:0;background:transparent;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <header><b>単語帳</b><span id="sst" data-s="off"></span></header>
@@ -84,12 +98,16 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <section id="s" class="hide">
 <div class="prog" aria-hidden="true"><i id="pg"></i></div><p class="pgt" id="pgt"></p>
 <article class="page">
-<p class="no"><span id="no"></span><em id="bad" class="hide">苦手</em></p>
+<p class="no"><span id="no" class="chips"></span><em id="bad" class="hide">苦手</em></p>
 <div class="hwrow"><h1 id="hw"></h1><button id="sp" aria-label="発音を聞く">🔊</button></div>
 <div class="ans">
-<div id="bd" class="under"><label>意味(知らなかった語だけ入力)<textarea id="mean" rows="2" placeholder="教材で確認して入力"></textarea></label>
+<div id="bd" class="under">
+<div id="sn" class="sn"></div>
+<label>意味を追加(任意)<textarea id="mean" rows="1" placeholder="教材で確認して入力"></textarea></label>
 <p id="lp" class="note hide">何度も間違えています。「なぜその意味になるか」を自分の言葉で、または語源・関連語・自分の例文を、下に書き足しましょう。</p>
-<label>例文・覚え方(語源や自分の言葉での説明)<textarea id="ex" rows="2"></textarea></label></div>
+<label>覚え方メモ(語源や自分の言葉での説明)<textarea id="ex" rows="2"></textarea></label>
+<button id="ed2" class="ghost" style="margin-top:10px">語義・例文を編集</button>
+</div>
 <div id="sheet" class="sheet"><i id="cdbar"></i><span>思い出してから、めくる</span></div>
 </div></article>
 <div class="dock"><button id="un" class="ghost">取り消し</button>
@@ -98,23 +116,28 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 </section>
 
 <section id="w" class="hide">
-<div class="find"><input id="q" type="search" placeholder="番号・見出し語・意味で検索"><select id="f"><option value="all">すべて</option><option value="new">未判定</option><option value="lrn">学習中</option><option value="rev">復習中</option><option value="mas">習得</option><option value="lch">苦手</option></select></div>
+<div class="find"><input id="q" type="search" placeholder="見出し語・意味・例文・番号で検索"><select id="f"><option value="all">すべて</option><option value="new">未判定</option><option value="lrn">学習中</option><option value="rev">復習中</option><option value="mas">習得</option><option value="lch">苦手</option></select></div>
 <p class="mut" id="cnt"></p>
-<div id="ed" class="edit hide"><b id="et"></b><label>意味<textarea id="em" rows="2"></textarea></label><label>例文・覚え方<textarea id="ee" rows="2"></textarea></label>
+<div id="ed" class="edit hide"><b id="et"></b><div id="eref" class="mut"></div>
+<div id="es"></div><button id="eas" class="ghost" style="margin-top:10px">＋ 語義を追加</button>
+<label>覚え方メモ<textarea id="ee" rows="2"></textarea></label>
 <div class="btns"><button id="esv" class="cta sm">保存</button><button id="ers" class="ghost">未判定に戻す</button><button id="ecl" class="ghost">閉じる</button></div></div>
 <div id="ls"></div><button id="more" class="ghost wide hide">もっと見る</button>
 </section>
 
 <section id="p" class="hide">
-<h2 style="margin-top:14px">習得した範囲</h2><p class="mut" style="margin:0 0 10px">100語ごとに、習得(間隔21日以上)した割合を蛍光ペンで塗っています。</p>
+<h2 style="margin-top:14px">習得した範囲</h2><p class="mut" style="margin:0 0 10px">単語帳ごとに、100番ずつの習得(間隔21日以上)の割合を、蛍光ペンで塗っています。</p>
+<select id="hb" style="margin-bottom:10px"></select>
 <div class="hm" id="hm"></div>
 <div class="g" id="st"></div><p class="mut" id="pace" style="margin-top:14px"></p>
 <h2>直近7日の学習数</h2><div class="bars" id="bars"></div>
 </section>
 
 <section id="i" class="hide">
-<h2 style="margin-top:14px">語を登録する</h2><p class="mut" style="margin:0 0 8px">1行に「番号,見出し語」(意味は3列目に任意)。登録済みの番号は飛ばします。</p>
-<textarea id="csv" rows="6" placeholder="1,abandon&#10;2,ability"></textarea>
+<h2 style="margin-top:14px">語を登録する</h2>
+<label class="fld">単語帳の名前<input id="bn" list="bl" placeholder="例: データベース3600"></label><datalist id="bl"></datalist>
+<p class="mut" style="margin:10px 0 6px">1行に「番号,見出し語,品詞,意味,例文,例文の訳」。番号以降は省略できます。例文に「,」を含むときは、タブ区切りにします。同じ見出し語は、別の単語帳や別の行にあっても、1語にまとめ、語義と例文を足します。</p>
+<textarea id="csv" rows="7" placeholder="12,abandon,動,捨てる,He abandoned his plan.,彼は計画を捨てた&#10;12,abandon,動,見捨てる"></textarea>
 <div class="btns"><button id="imp" class="cta sm">取り込む</button><button id="exp" class="ghost">CSVで書き出す</button></div>
 <h2>学習のしかた</h2>
 <label class="fld">新規カード/日(判定期間は100、その後は10〜20)<input id="np" type="number" min="0" max="500"></label>
@@ -139,10 +162,16 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 </nav>
 <script src="vendor/ts-fsrs.umd.js"></script>
 <script>
-const F=window.FSRS,$=s=>document.querySelector(s),CH=100,LAB=['未判定','学習中','復習中','再学習'];
+const F=window.FSRS,$=s=>document.querySelector(s),LAB=['未判定','学習中','復習中','再学習'];
 const LS=localStorage,ld=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}},sl=(k,v)=>{try{LS.setItem(k,JSON.stringify(v))}catch(e){say('端末への保存に失敗しました')}};
-let cards=ld('vt.cards',[]),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),cn=Object.assign({repo:'airi-13/MyEnglishRecord',br:'data',key:''},ld('vt.conn',{})),dset=new Set(ld('vt.dirty',[])),mu=ld('vt.mu',0),syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50;
-const pad=k=>String(k).padStart(3,'0'),ck=c=>Math.floor((c.n-1)/CH),mas=c=>c.state===2&&c.scheduled_days>=21;
+const nk=h=>String(h).trim().toLowerCase().replace(/\s+/g,' ');
+const mig=c=>{if(c.k)return c;const o=Object.assign({},c,{k:nk(c.h),s:c.m?[{p:'',m:c.m,x:[]}]:[],t:c.e||'',r:c.n?[{b:'旧データ',n:c.n}]:[],o:c.n||0});delete o.n;delete o.m;delete o.e;return o};
+let cards=ld('vt.cards',[]).map(mig),idx=new Map(),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),
+cn=Object.assign({repo:'airi-13/MyEnglishRecord',br:'data',key:''},ld('vt.conn',{})),dset=new Set(ld('vt.dirty',[]).filter(x=>typeof x==='string')),mu=ld('vt.mu',0),
+syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50,shaMap=ld('vt.sha',{}),ru=ld('vt.ru',0),brOk=false,tmr=null,ses0=Date.now(),brkOn=false,hid=0,wk=null;
+const reidx=()=>{idx=new Map(cards.map(c=>[c.k,c]))};reidx();
+const BK=64,pad=k=>String(k).padStart(2,'0'),hs=k=>{let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%BK},bk=c=>hs(c.k);
+const mas=c=>c.state===2&&c.scheduled_days>=21;
 const key=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 const T=()=>log.days[key()]||(log.days[key()]={n:0,r:0,m:0});
 const toC=c=>({due:new Date(c.due),stability:c.stability,difficulty:c.difficulty,elapsed_days:c.elapsed_days,scheduled_days:c.scheduled_days,reps:c.reps,lapses:c.lapses,learning_steps:c.learning_steps,state:c.state,last_review:c.last_review?new Date(c.last_review):undefined});
@@ -151,35 +180,36 @@ const say=t=>{$('#msg').textContent=t;$('#msg').classList.toggle('hide',!t)};
 const mkSch=()=>{sch=F.fsrs(F.generatorParameters({request_retention:cfg.rt,enable_fuzz:true}))};
 const fmt=d=>{const m=(d-new Date())/60000;return m<60?Math.max(1,Math.round(m))+'分':m<1440?Math.round(m/60)+'時間':m<43200?Math.round(m/1440)+'日':Math.round(m/43200)+'か月'};
 const later=(k,fn,ms=600)=>{clearTimeout(tm[k]);tm[k]=setTimeout(fn,ms)};
+const el=(t,o={},ch=[])=>{const e=document.createElement(t);Object.assign(e,o);e.append(...ch);return e};
+const books=()=>[...new Set(cards.flatMap(c=>c.r.map(x=>x.b)))];
+const mt=c=>c.s.map(s=>s.m).filter(Boolean).join(' / ');
 const cache=()=>{sl('vt.cards',cards);sl('vt.cfg',cfg);sl('vt.log',log);sl('vt.dirty',[...dset])};
 const meta=()=>{mu=Date.now();sl('vt.mu',mu);later('c',cache,300);later('sync',sync,15000)};
-const dirty=c=>{c.u=Date.now();dset.add(c.n);later('c',cache,300);later('sync',sync,15000)};
+const dirty=c=>{c.u=Date.now();dset.add(c.k);later('c',cache,300);later('sync',sync,15000)};
 function svLog(){const ks=Object.keys(log.days).sort();while(ks.length>60)delete log.days[ks.shift()];meta()}
 const left=()=>cn.exp?Math.floor((new Date(cn.exp+'T23:59:59')-new Date())/864e5):99;
 const st=t=>{const w=cn.key&&left()<=14?(left()<0?'・トークン期限切れ':'・期限まであと'+left()+'日'):'';$('#sst').textContent=t||(!cn.key?'この端末のみ':(dset.size?'同期待ち '+dset.size+' 件':'同期済み')+w);$('#sst').dataset.s=t?'busy':!cn.key?'off':(dset.size||w)?'wait':'ok'};
 const dlf=(n,d)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=n;a.click()};
-let shaMap=ld('vt.sha',{}),ru=ld('vt.ru',0),brOk=false;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();cache();sync()}else{if(Date.now()-hid>6e5){ses0=Date.now();brkOn=false}sync()}});
+
 const b64=t=>btoa(unescape(encodeURIComponent(t)));
 async function gh(p,{m='GET',b,raw}={}){
   const r=await fetch('https://api.github.com/repos/'+cn.repo+p,{method:m,cache:'no-store',body:b?JSON.stringify(b):undefined,
     headers:Object.assign({Authorization:'Bearer '+cn.key,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},b?{'Content-Type':'application/json'}:{})});
   if(r.status===404)return null;
-  if(!r.ok){const e=new Error(r.status===401?'トークンが無効か、期限切れです':r.status===403?'権限がありません':(r.status===409||r.status===422)?'conflict':'通信エラー('+r.status+')');throw e}
+  if(!r.ok){throw new Error(r.status===401?'トークンが無効か、期限切れです':r.status===403?'権限がありません':(r.status===409||r.status===422)?'conflict':'通信エラー('+r.status+')')}
   return raw?r.text():r.json();
 }
 async function ensureBranch(){
   if(brOk)return;
-  if(!(await gh('/branches/'+cn.br))){
-    const def=(await gh('')).default_branch,ref=await gh('/git/ref/heads/'+def);
-    await gh('/git/refs',{m:'POST',b:{ref:'refs/heads/'+cn.br,sha:ref.object.sha}});
-  }
+  if(!(await gh('/branches/'+cn.br))){const def=(await gh('')).default_branch,ref=await gh('/git/ref/heads/'+def);await gh('/git/refs',{m:'POST',b:{ref:'refs/heads/'+cn.br,sha:ref.object.sha}})}
   brOk=true;
 }
 function mergeCards(arr,k){
-  const loc=new Map(cards.map(c=>[c.n,c])),rn=new Set();
-  arr.forEach(d=>{rn.add(d.n);const l=loc.get(d.n);
-    if(!l)cards.push(d);else if((d.u||0)>(l.u||0)){Object.assign(l,d);dset.delete(d.n)}else if((l.u||0)>(d.u||0))dset.add(d.n)});
-  cards.forEach(c=>{if(ck(c)===k&&!rn.has(c.n))dset.add(c.n)});
+  const rn=new Set();
+  arr.forEach(d=>{d=mig(d);rn.add(d.k);const l=idx.get(d.k);
+    if(!l)cards.push(d);else if((d.u||0)>(l.u||0)){Object.assign(l,d);dset.delete(d.k)}else if((l.u||0)>(d.u||0))dset.add(d.k)});
+  reidx();cards.forEach(c=>{if(bk(c)===k&&!rn.has(c.k))dset.add(c.k)});
 }
 async function put(path,obj){
   const body={message:'sync '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64(JSON.stringify(obj)),branch:cn.br};
@@ -193,49 +223,55 @@ async function sync(){
   try{
     await ensureBranch();
     const dir=(await gh('/contents/vocab?ref='+cn.br))||[],seen=new Set();
-    const files=dir.filter(f=>/^v\d+\.json$/.test(f.name)),mf=dir.find(f=>f.name==='meta.json');
+    const files=dir.filter(f=>/^w\d+\.json$/.test(f.name)),mf=dir.find(f=>f.name==='meta.json');
     const todo=files.filter(f=>shaMap[f.path]!==f.sha);
     for(let i=0;i<todo.length;i+=6)await Promise.all(todo.slice(i,i+6).map(async f=>{
       const t=await gh('/contents/'+f.path+'?ref='+cn.br,{raw:true});mergeCards(JSON.parse(t).cards||[],+f.name.slice(1,-5));shaMap[f.path]=f.sha}));
     files.forEach(f=>seen.add(+f.name.slice(1,-5)));
-    cards.forEach(c=>{if(!seen.has(ck(c)))dset.add(c.n)});
-    cards.sort((a,b)=>a.n-b.n);
+    cards.forEach(c=>{if(!seen.has(bk(c)))dset.add(c.k)});
+    cards.sort((a,b)=>(a.o||0)-(b.o||0));
     if(mf&&shaMap[mf.path]!==mf.sha){
       const m=JSON.parse(await gh('/contents/'+mf.path+'?ref='+cn.br,{raw:true}));ru=m.u||0;sl('vt.ru',ru);shaMap[mf.path]=mf.sha;
       if(m.u>mu){if(m.cfg)Object.assign(cfg,m.cfg);if(m.log&&m.log.days)Object.entries(m.log.days).forEach(([k,v])=>{const o=log.days[k];if(!o||v.n+v.r>o.n+o.r)log.days[k]=v});mu=m.u;sl('vt.mu',mu);mkSch();ui()}
     }
-    const ver=new Map(cards.filter(c=>dset.has(c.n)).map(c=>[c.n,c.u]));
-    for(const k of new Set(cards.filter(c=>dset.has(c.n)).map(ck)))await put('vocab/v'+pad(k)+'.json',{cards:cards.filter(c=>ck(c)===k)});
+    const ver=new Map(cards.filter(c=>dset.has(c.k)).map(c=>[c.k,c.u]));
+    for(const k of new Set(cards.filter(c=>dset.has(c.k)).map(bk)))await put('vocab/w'+pad(k)+'.json',{cards:cards.filter(c=>bk(c)===k)});
     if(mu>ru){await put('vocab/meta.json',{cfg,log,u:mu});ru=mu;sl('vt.ru',ru)}
-    cards.forEach(c=>{if(ver.get(c.n)===c.u)dset.delete(c.n)});
+    cards.forEach(c=>{if(ver.get(c.k)===c.u)dset.delete(c.k)});
     cache();st();if(!last&&!queue.length){build();show()}
   }catch(e){st('同期できません('+(e.message||'通信エラー')+')・待機 '+dset.size+' 件')}
   syncing=false;
 }
 $('#cs').onclick=()=>{cn={repo:$('#cr').value.trim(),br:'data',key:$('#ck').value.trim(),exp:$('#ce').value};brOk=false;sl('vt.conn',cn);sync()};
+
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function build(){
   const now=new Date(),d=shuf(cards.filter(c=>c.state!==0&&new Date(c.due)<=now));
-  const nw=cards.filter(c=>c.state===0).sort((a,b)=>a.n-b.n).slice(0,Math.max(0,cfg.np-T().n));
+  const nw=cards.filter(c=>c.state===0).sort((a,b)=>(a.o||0)-(b.o||0)).slice(0,Math.max(0,cfg.np-T().n));
   queue=[];let i=0,j=0;
   while(i<d.length||j<nw.length){if(j<nw.length&&(i>=d.length||j/nw.length<=i/d.length))queue.push(nw[j++]);else queue.push(d[i++])}
-  qt=queue.length;
 }
 const speak=t=>{if(!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)};
-let tmr=null,ses0=Date.now(),brkOn=false,hid=0,qt=0;
 function chkBreak(){if(!brkOn&&(Date.now()-ses0)/6e4>=cfg.brk){brkOn=true;say('学習を始めて '+cfg.brk+' 分たちました。ここで一度区切り、数時間あけて(できれば寝る前に)続けると定着しやすくなります。続けても大丈夫です。')}}
+function senses(c){
+  return c.s.map(s=>{const d=el('div',{className:'sense'});
+    if(s.p)d.append(el('b',{textContent:s.p}));
+    d.append(el('span',{className:'m',textContent:s.m||'(意味は未入力)'}));
+    if(s.x.length){const xs=el('div',{className:'exs'});s.x.forEach(x=>{xs.append(el('div',{textContent:x.e}));if(x.j)xs.append(el('div',{className:'ja',textContent:x.j}))});d.append(xs)}
+    return d});
+}
 function show(){
   clearInterval(tmr);
   const c=queue[0],b=$('#show'),sh=$('#sheet'),bd=$('#bd');
   ['#rt','#hint'].forEach(x=>$(x).classList.add('hide'));b.classList.remove('hide');$('#un').disabled=!last;
   {const dn=T().n+T().r;$('#pg').style.width=(dn+queue.length?Math.round(dn/(dn+queue.length)*100):0)+'%'}
   sh.classList.remove('open');bd.inert=true;
-  if(!c){b.disabled=false;b.classList.add('hide');['#bd','#sheet','#sp','#bad'].forEach(x=>$(x).classList.add('hide'));$('#no').textContent='';$('#hw').textContent='今日の学習は完了です';$('#pgt').textContent='お疲れさまでした';return}
+  if(!c){b.disabled=false;b.classList.add('hide');['#bd','#sheet','#sp','#bad'].forEach(x=>$(x).classList.add('hide'));$('#no').replaceChildren();$('#hw').textContent='今日の学習は完了です';$('#pgt').textContent='お疲れさまでした';return}
   ['#bd','#sheet'].forEach(x=>$(x).classList.remove('hide'));
   $('#pgt').textContent='残り '+queue.length+' 枚';
   $('#sp').classList.toggle('hide',!('speechSynthesis' in window));
-  $('#no').textContent='No.'+c.n;$('#bad').classList.toggle('hide',c.lapses<5);
-  $('#hw').textContent=c.h;$('#mean').value=c.m||'';$('#ex').value=c.e||'';$('#lp').classList.toggle('hide',c.lapses<3);
+  $('#no').replaceChildren(...c.r.map(x=>el('span',{className:'chip',textContent:x.b+' No.'+x.n})));$('#bad').classList.toggle('hide',c.lapses<5);
+  $('#hw').textContent=c.h;$('#sn').replaceChildren(...senses(c));$('#mean').value='';$('#ex').value=c.t||'';$('#lp').classList.toggle('hide',c.lapses<3);
   const rec=sch.repeat(toC(c),new Date());
   [1,2,3,4].forEach(r=>{$('#rb'+r).lastChild.textContent=fmt(rec[r].card.due)});
   if(cfg.auto)speak(c.h);
@@ -248,7 +284,8 @@ function show(){
 function rate(r){
   const c=queue[0];if(!c)return;
   const snap=JSON.parse(JSON.stringify(c)),t=T(),isNew=c.state===0;
-  c.m=$('#mean').value.trim();c.e=$('#ex').value.trim();
+  const mv=$('#mean').value.trim();if(mv&&!c.s.some(x=>x.m===mv))c.s.push({p:'',m:mv,x:[]});
+  c.t=$('#ex').value.trim();
   isNew?t.n++:t.r++;
   fromC(sch.next(toC(c),new Date(),r).card,c);
   t.m=cards.filter(mas).length;last={c,snap,isNew};
@@ -262,7 +299,8 @@ $('#un').onclick=()=>{
 };
 $('#show').onclick=()=>{if(!queue[0])return;$('#sheet').classList.add('open');$('#bd').inert=false;['#rt','#hint'].forEach(x=>$(x).classList.remove('hide'));$('#show').classList.add('hide')};
 $('#sp').onclick=()=>{const c=queue[0];if(c)speak(c.h)};
-[['もう一度',1,'#dc2626'],['難しい',2,'#d97706'],['良い',3,'#16a34a'],['簡単',4,'#2563eb']].forEach(([t,r,bg])=>{
+$('#ed2').onclick=()=>{const c=queue[0];if(!c)return;$('nav button[data-t="w"]').click();edit(c)};
+[['もう一度',1],['難しい',2],['良い',3],['簡単',4]].forEach(([t,r])=>{
   const b=document.createElement('button');b.id='rb'+r;b.className='r'+r;b.append(t,document.createElement('small'));b.onclick=()=>rate(r);$('#rt').appendChild(b)});
 document.addEventListener('keydown',e=>{
   if(/TEXTAREA|INPUT|SELECT/.test(e.target.tagName)||$('#s').classList.contains('hide'))return;
@@ -272,31 +310,44 @@ document.addEventListener('keydown',e=>{
 
 function list(){
   const q=$('#q').value.trim().toLowerCase(),f=$('#f').value;
-  const a=cards.filter(c=>(!q||String(c.n)===q||c.h.toLowerCase().includes(q)||(c.m||'').includes(q))&&(f==='all'||(f==='new'&&c.state===0)||(f==='lrn'&&(c.state===1||c.state===3))||(f==='rev'&&c.state===2)||(f==='mas'&&mas(c))||(f==='lch'&&c.lapses>=5)));
+  const a=cards.filter(c=>(!q||c.h.toLowerCase().includes(q)||mt(c).toLowerCase().includes(q)||(c.t||'').toLowerCase().includes(q)||c.r.some(x=>String(x.n)===q||x.b.toLowerCase().includes(q))||c.s.some(s=>s.x.some(y=>(y.e+' '+y.j).toLowerCase().includes(q))))&&(f==='all'||(f==='new'&&c.state===0)||(f==='lrn'&&(c.state===1||c.state===3))||(f==='rev'&&c.state===2)||(f==='mas'&&mas(c))||(f==='lch'&&c.lapses>=5)));
   if(f==='lch')a.sort((x,y)=>y.lapses-x.lapses);
   $('#cnt').textContent=a.length+' 語';
-  $('#ls').replaceChildren(...a.slice(0,lim).map(c=>{const d=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span');
-    d.className='row';y.className='mut';x.textContent=c.n+'  '+c.h;y.textContent=(c.m||'—').slice(0,24);d.dataset.s=mas(c)?'m':c.state;d.append(x,y);d.onclick=()=>edit(c);return d}));
+  $('#ls').replaceChildren(...a.slice(0,lim).map(c=>{const d=el('div',{className:'row',onclick:()=>edit(c)},[el('span',{textContent:c.h}),el('span',{className:'mm',textContent:mt(c)||'—'}),el('span',{className:'rf',textContent:c.r.map(x=>x.n).join('・')})]);
+    d.dataset.s=mas(c)?'m':c.state;return d}));
   $('#more').classList.toggle('hide',a.length<=lim);
 }
-function edit(c){sel=c;$('#et').textContent='No.'+c.n+'  '+c.h;$('#em').value=c.m||'';$('#ee').value=c.e||'';$('#ed').classList.remove('hide');scrollTo(0,0)}
-$('#esv').onclick=()=>{if(!sel)return;sel.m=$('#em').value.trim();sel.e=$('#ee').value.trim();dirty(sel);$('#ed').classList.add('hide');list()};
+function renderEd(){
+  $('#es').replaceChildren(...wk.map((s,i)=>{
+    const xs=s.x.map((x,j)=>el('div',{className:'xx'},[el('input',{value:x.e,placeholder:'例文(英)',oninput:e=>{x.e=e.target.value}}),el('input',{value:x.j,placeholder:'訳',oninput:e=>{x.j=e.target.value}}),el('button',{className:'del',textContent:'×',onclick:()=>{s.x.splice(j,1);renderEd()}})]));
+    return el('div',{className:'sed'},[el('div',{className:'l'},[el('input',{value:s.p,placeholder:'品詞',oninput:e=>{s.p=e.target.value}}),el('input',{value:s.m,placeholder:'意味',oninput:e=>{s.m=e.target.value}}),el('button',{className:'del',textContent:'削除',onclick:()=>{wk.splice(i,1);renderEd()}})]),...xs,el('button',{className:'ghost',textContent:'＋ 例文',style:'margin-top:8px',onclick:()=>{s.x.push({e:'',j:''});renderEd()}})])}));
+}
+function edit(c){sel=c;wk=JSON.parse(JSON.stringify(c.s));$('#et').textContent=c.h;$('#eref').textContent=c.r.map(x=>x.b+' No.'+x.n).join(' / ');$('#ee').value=c.t||'';renderEd();$('#ed').classList.remove('hide');scrollTo(0,0)}
+$('#eas').onclick=()=>{if(wk)wk.push({p:'',m:'',x:[]});renderEd()};
+$('#esv').onclick=()=>{if(!sel)return;sel.s=wk.filter(s=>s.m.trim()||s.x.some(x=>x.e.trim())).map(s=>({p:s.p.trim(),m:s.m.trim(),x:s.x.filter(x=>x.e.trim()||x.j.trim())}));sel.t=$('#ee').value.trim();dirty(sel);$('#ed').classList.add('hide');list()};
 $('#ers').onclick=()=>{if(!sel)return;fromC(F.createEmptyCard(new Date()),sel);dirty(sel);build();show();$('#ed').classList.add('hide');list()};
 $('#ecl').onclick=()=>$('#ed').classList.add('hide');
 $('#q').oninput=()=>{lim=50;list()};$('#f').onchange=()=>{lim=50;list()};$('#more').onclick=()=>{lim+=50;list()};
 
+function refreshBooks(){$('#bl').replaceChildren(...books().map(b=>el('option',{value:b})))}
 $('#imp').onclick=()=>{
-  const have=new Set(cards.map(c=>c.n));let add=0,skip=0;
-  $('#csv').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).forEach(l=>{
-    const p=l.split(/[,\t]/),n=parseInt(p[0],10),h=(p[1]||'').trim();
-    if(!n||!h||have.has(n)){skip++;return}
-    const c=fromC(F.createEmptyCard(new Date()),{n,h,m:p.slice(2).join(',').trim()});
-    cards.push(c);have.add(n);add++;dirty(c)});
-  cards.sort((a,b)=>a.n-b.n);build();show();say(add+' 語を登録しました(スキップ '+skip+' 行)');if(add)$('#csv').value='';
+  const b=$('#bn').value.trim();if(!b){say('単語帳の名前を入力してください');return}
+  let mx=cards.reduce((a,c)=>Math.max(a,c.o||0),0),nw=0,mg=0,sn=0,sk=0;
+  $('#csv').value.split(/\r?\n/).map(s=>s.trim()).filter(l=>l&&l[0]!=='#').forEach(l=>{
+    const d=l.includes('\t')?'\t':l.includes('|')?'|':',',p=l.split(d).map(s=>s.trim()),n=parseInt(p[0],10),h=p[1]||'';
+    if(!h){sk++;return}
+    let c=idx.get(nk(h));
+    if(!c){c=fromC(F.createEmptyCard(new Date()),{k:nk(h),h,s:[],t:'',r:[],o:++mx});cards.push(c);idx.set(c.k,c);nw++}else mg++;
+    if(n&&!c.r.some(x=>x.b===b))c.r.push({b,n});
+    const ps=p[2]||'',m=p[3]||'',e=p[4]||'',j=p[5]||'';
+    if(m||e){let s=c.s.find(x=>x.m===m&&x.p===ps);if(!s){s={p:ps,m,x:[]};c.s.push(s);sn++}if(e&&!s.x.some(y=>y.e===e))s.x.push({e,j})}
+    dirty(c)});
+  cards.sort((a,b2)=>(a.o||0)-(b2.o||0));build();show();refreshBooks();
+  say('新規 '+nw+' 語、既存の語にまとめた行 '+mg+'、追加した語義 '+sn+'、読み飛ばし '+sk+' 行');if(nw||mg)$('#csv').value='';
 };
-$('#exp').onclick=async()=>{
+$('#exp').onclick=()=>{
   const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
-  const rows=['番号,見出し語,意味,例文,状態,次回,安定度,難しさ,復習回数,失敗回数'].concat(cards.map(c=>[c.n,q(c.h),q(c.m),q(c.e),c.state,c.due,c.stability,c.difficulty,c.reps,c.lapses].join(',')));
+  const rows=['見出し語,単語帳・番号,意味,例文,覚え方,状態,次回,安定度,難しさ,復習回数,失敗回数'].concat(cards.map(c=>[q(c.h),q(c.r.map(x=>x.b+' '+x.n).join(' / ')),q(mt(c)),q(c.s.flatMap(s=>s.x.map(x=>x.e)).join(' / ')),q(c.t),c.state,c.due,c.stability,c.difficulty,c.reps,c.lapses].join(',')));
   try{dlf('vocab.csv',rows.join('\n'))}catch(e){say('書き出しできませんでした')}
 };
 
@@ -309,37 +360,42 @@ function pace(n){
 function stats(){
   let n=0,l=0,r=0,m=0,k=0;
   for(const c of cards){if(c.state===0)n++;else if(c.state===2){r++;if(mas(c))m++}else l++;if(c.lapses>=5)k++}
-  const t=cards.length,v=[['全語',t],['未判定',n],['学習中',l],['復習中',r],['習得(21日以上)',m],['苦手',k],['習得率',t?Math.round(m/t*100)+'%':'-'],['今日の学習',T().n+T().r],['連続学習日数',streak()]];
-  $('#st').replaceChildren(...v.map(([a,b])=>{const d=document.createElement('div'),x=document.createElement('b'),s=document.createElement('span');x.textContent=b;s.className='mut';s.textContent=a;d.append(x,s);return d}));
+  const t=cards.length,v=[['全語',t],['未判定',n],['学習中',l],['復習中',r],['習得(21日以上)',m],['苦手',k],['習得率',t?Math.round(m/t*100)+'%':'-'],['今日の学習',T().n+T().r],['連続学習日数',streak()],['単語帳',books().length+'冊']];
+  $('#st').replaceChildren(...v.map(([a,b])=>el('div',{},[el('span',{className:'mut',textContent:a}),el('b',{textContent:b})])));
   pace(n);
-  const g={};cards.forEach(c=>{const k2=ck(c),o=g[k2]||(g[k2]={t:0,m:0});o.t++;if(mas(c))o.m++});
-  $('#hm').replaceChildren(...Object.keys(g).map(Number).sort((a,b)=>a-b).map(k2=>{const d=document.createElement('div');d.className='hc';d.style.setProperty('--p',g[k2].m/g[k2].t);d.textContent=k2*CH+1;d.title=g[k2].m+'/'+g[k2].t;return d}));
+  const bs=books(),hb=$('#hb'),cur=hb.value;
+  if([...hb.options].map(o=>o.value).join()!==bs.join()){hb.replaceChildren(...bs.map(b=>el('option',{value:b,textContent:b})));if(bs.includes(cur))hb.value=cur}
+  const bsel=hb.value||bs[0],g={};
+  cards.forEach(c=>c.r.filter(x=>x.b===bsel).forEach(x=>{const k2=Math.floor((x.n-1)/100),o=g[k2]||(g[k2]={t:0,m:0});o.t++;if(mas(c))o.m++}));
+  $('#hm').replaceChildren(...Object.keys(g).map(Number).sort((a,b)=>a-b).map(k2=>{const d=el('div',{className:'hc',textContent:k2*100+1});d.style.setProperty('--p',g[k2].m/g[k2].t);d.title=g[k2].m+'/'+g[k2].t;return d}));
   const ds=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const o=log.days[key(d)];ds.push(o?o.n+o.r:0)}
   const mx=Math.max(1,...ds);
-  $('#bars').replaceChildren(...ds.map(v=>{const d=document.createElement('div'),s=document.createElement('span');d.style.height=Math.round(v/mx*60)+'px';s.textContent=v;d.append(s);return d}));
+  $('#bars').replaceChildren(...ds.map(v2=>{const d=el('div',{});d.style.height=Math.round(v2/mx*60)+'px';d.append(el('span',{textContent:v2}));return d}));
 }
+$('#hb').onchange=stats;
 $('#np').onchange=e=>{cfg.np=Math.max(0,parseInt(e.target.value,10)||0);meta();build();show()};
 $('#wt').onchange=e=>{cfg.wait=Math.min(10,Math.max(0,parseInt(e.target.value,10)||0));meta()};
 $('#brk').onchange=e=>{cfg.brk=Math.min(60,Math.max(5,parseInt(e.target.value,10)||20));meta()};
 $('#exd').onchange=e=>{cfg.exam=e.target.value||cfg.exam;meta();stats()};
 $('#au').onchange=e=>{cfg.auto=e.target.checked;meta()};
 $('#rt2').onchange=e=>{const v=parseFloat(e.target.value);if(v>=0.8&&v<=0.97){cfg.rt=v;mkSch();meta();show()}};
-$('#bk').onclick=async()=>{try{dlf('vocab-backup.json',JSON.stringify({v:1,cards,cfg,log}))}catch(e){say('書き出しできませんでした')}};
+$('#bk').onclick=()=>{try{dlf('vocab-backup.json',JSON.stringify({v:2,cards,cfg,log}))}catch(e){say('書き出しできませんでした')}};
 $('#rs').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{const o=JSON.parse(await f.text());if(!Array.isArray(o.cards))throw 0;
-    cards=o.cards.filter(c=>c.n&&c.h).sort((a,b)=>a.n-b.n);if(o.cfg)Object.assign(cfg,o.cfg);if(o.log)log=o.log;mkSch();
+    cards=o.cards.map(mig).filter(c=>c.k&&c.h).sort((a,b)=>(a.o||0)-(b.o||0));reidx();if(o.cfg)Object.assign(cfg,o.cfg);if(o.log)log=o.log;mkSch();
     cards.forEach(dirty);meta();build();show();stats();say('復元しました('+cards.length+' 語)')}catch(err){say('復元できませんでした')}
 };
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   ['s','w','i','p'].forEach(id=>$('#'+id).classList.toggle('hide',id!==b.dataset.t));
-  if(b.dataset.t==='p')stats();if(b.dataset.t==='w')list();if(b.dataset.t==='s'){build();show()}
+  if(b.dataset.t==='p')stats();if(b.dataset.t==='w')list();if(b.dataset.t==='i')refreshBooks();if(b.dataset.t==='s'){build();show()}
 });
 
 mkSch();ui();$('#cr').value=cn.repo;$('#ck').value=cn.key;$('#ce').value=cn.exp||'';
-say(cards.length?'':'「登録」タブで見出し語を取り込んでください');
+cards.sort((a,b)=>(a.o||0)-(b.o||0));refreshBooks();
+say(cards.length?'':'「設定」で、単語帳の名前を入れて、見出し語を取り込んでください');
 $('#s').classList.remove('hide');build();show();st();sync();
 if(cn.key&&cn.exp&&left()<=14)say(left()<0?'同期トークンの期限が切れています。設定で新しいトークンに入れ替えてください。':'同期トークンの期限まであと'+left()+'日です。設定で新しいトークンに入れ替えてください。');
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();cache();sync()}else{if(Date.now()-hid>6e5){ses0=Date.now();brkOn=false}sync()}});addEventListener('online',sync);
+addEventListener('online',sync);
 </script></body></html>
