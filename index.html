@@ -89,6 +89,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .sed{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}
 .sed .l{display:flex;gap:6px}.sed .l input:first-child{width:72px;flex:none}
 .sed .xx{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px}
+.spk{min-width:40px;min-height:40px;border:0;background:transparent;font-size:1rem;vertical-align:middle;margin-right:2px}
 .del{min-height:36px;min-width:36px;border:0;background:transparent;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
@@ -145,6 +146,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <label class="fld">答えを見る前に思い出す時間(秒。0で無効)<input id="wt" type="number" min="0" max="10"></label>
 <label class="fld">休憩を提案するまでの時間(分)<input id="brk" type="number" min="5" max="60"></label>
 <label class="fld">試験日(必要なペースの計算に使います)<input id="exd" type="date"></label>
+<label class="fld">読み上げの英語<select id="vl"><option value="en-US">アメリカ英語</option><option value="en-GB">イギリス英語</option></select></label>
+<label class="fld">読み上げの速さ(0.5〜1.5。1が標準)<input id="vr" type="number" min="0.5" max="1.5" step="0.1"></label>
 <label class="chk"><input id="au" type="checkbox"><span>表示時に自動で読み上げる<small>iPhoneでは動かない場合があります</small></span></label>
 <h2>同期(GitHub)</h2><p class="mut" style="margin:0 0 8px">非公開リポジトリの <code>data</code> ブランチに保存します。トークンは、この端末にだけ保存されます。</p>
 <input id="cr" placeholder="airi-13/MyEnglishRecord"><input id="ck" type="password" placeholder="アクセストークン(Contents: Read and write)" style="margin-top:8px">
@@ -166,7 +169,7 @@ const F=window.FSRS,$=s=>document.querySelector(s),LAB=['未判定','学習中',
 const LS=localStorage,ld=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}},sl=(k,v)=>{try{LS.setItem(k,JSON.stringify(v))}catch(e){say('端末への保存に失敗しました')}};
 const nk=h=>String(h).trim().toLowerCase().replace(/\s+/g,' ');
 const mig=c=>{if(c.k)return c;const o=Object.assign({},c,{k:nk(c.h),s:c.m?[{p:'',m:c.m,x:[]}]:[],t:c.e||'',r:c.n?[{b:'旧データ',n:c.n}]:[],o:c.n||0});delete o.n;delete o.m;delete o.e;return o};
-let cards=ld('vt.cards',[]).map(mig),idx=new Map(),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),
+let cards=ld('vt.cards',[]).map(mig),idx=new Map(),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20,vl:'en-US',vr:0.9},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),
 cn=Object.assign({repo:'airi-13/MyEnglishRecord',br:'data',key:''},ld('vt.conn',{})),dset=new Set(ld('vt.dirty',[]).filter(x=>typeof x==='string')),mu=ld('vt.mu',0),
 syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50,shaMap=ld('vt.sha',{}),ru=ld('vt.ru',0),brOk=false,tmr=null,ses0=Date.now(),brkOn=false,hid=0,wk=null;
 const reidx=()=>{idx=new Map(cards.map(c=>[c.k,c]))};reidx();
@@ -251,15 +254,18 @@ function build(){
   queue=[];let i=0,j=0;
   while(i<d.length||j<nw.length){if(j<nw.length&&(i>=d.length||j/nw.length<=i/d.length))queue.push(nw[j++]);else queue.push(d[i++])}
 }
-const speak=t=>{if(!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)};
+const speak=(t,more)=>{if(!('speechSynthesis' in window)||!t)return;const u=new SpeechSynthesisUtterance(t);u.lang=cfg.vl||'en-US';u.rate=+cfg.vr||0.9;
+  const vs=speechSynthesis.getVoices?speechSynthesis.getVoices():[],v=vs.find(x=>x.lang.replace('_','-')===u.lang)||vs.find(x=>x.lang.replace('_','-').startsWith(u.lang.slice(0,2)));if(v)u.voice=v;
+  if(!more)speechSynthesis.cancel();speechSynthesis.speak(u)};
 function chkBreak(){if(!brkOn&&(Date.now()-ses0)/6e4>=cfg.brk){brkOn=true;say('学習を始めて '+cfg.brk+' 分たちました。ここで一度区切り、数時間あけて(できれば寝る前に)続けると定着しやすくなります。続けても大丈夫です。')}}
 function senses(c){
   return c.s.map(s=>{const d=el('div',{className:'sense'});
     if(s.p)d.append(el('b',{textContent:s.p}));
     d.append(el('span',{className:'m',textContent:s.m||'(意味は未入力)'}));
-    if(s.x.length){const xs=el('div',{className:'exs'});s.x.forEach(x=>{xs.append(el('div',{textContent:x.e}));if(x.j)xs.append(el('div',{className:'ja',textContent:x.j}))});d.append(xs)}
+    if(s.x.length){const xs=el('div',{className:'exs'});s.x.forEach(x=>{xs.append(el('div',{},[el('button',{className:'spk',textContent:'🔊',title:'この例文を聞く',onclick:()=>speak(x.e)}),x.e]));if(x.j)xs.append(el('div',{className:'ja',textContent:x.j}))});d.append(xs)}
     return d});
 }
+const allEx=c=>c.s.flatMap(s=>s.x.map(x=>x.e)).filter(Boolean);
 function show(){
   clearInterval(tmr);
   const c=queue[0],b=$('#show'),sh=$('#sheet'),bd=$('#bd');
@@ -271,7 +277,7 @@ function show(){
   $('#pgt').textContent='残り '+queue.length+' 枚';
   $('#sp').classList.toggle('hide',!('speechSynthesis' in window));
   $('#no').replaceChildren(...c.r.map(x=>el('span',{className:'chip',textContent:x.b+' No.'+x.n})));$('#bad').classList.toggle('hide',c.lapses<5);
-  $('#hw').textContent=c.h;$('#sn').replaceChildren(...senses(c));$('#mean').value='';$('#ex').value=c.t||'';$('#lp').classList.toggle('hide',c.lapses<3);
+  $('#hw').textContent=c.h;$('#sn').replaceChildren(...senses(c),...(allEx(c).length>1?[el('button',{className:'ghost',textContent:'🔊 例文をすべて読む',style:'margin-top:10px',onclick:()=>allEx(c).forEach((t,i)=>speak(t,i>0))})]:[]));$('#mean').value='';$('#ex').value=c.t||'';$('#lp').classList.toggle('hide',c.lapses<3);
   const rec=sch.repeat(toC(c),new Date());
   [1,2,3,4].forEach(r=>{$('#rb'+r).lastChild.textContent=fmt(rec[r].card.due)});
   if(cfg.auto)speak(c.h);
@@ -352,7 +358,7 @@ $('#exp').onclick=()=>{
 };
 
 function streak(){let k=0;const d=new Date();for(let i=0;i<400;i++){const o=log.days[key(d)];if(o&&o.n+o.r>0)k++;else if(i>0)break;d.setDate(d.getDate()-1)}return k}
-function ui(){$('#np').value=cfg.np;$('#rt2').value=cfg.rt;$('#wt').value=cfg.wait;$('#brk').value=cfg.brk;$('#exd').value=cfg.exam;$('#au').checked=!!cfg.auto}
+function ui(){$('#vl').value=cfg.vl;$('#vr').value=cfg.vr;$('#np').value=cfg.np;$('#rt2').value=cfg.rt;$('#wt').value=cfg.wait;$('#brk').value=cfg.brk;$('#exd').value=cfg.exam;$('#au').checked=!!cfg.auto}
 function pace(n){
   const dl=Math.ceil((new Date(cfg.exam+'T00:00:00')-new Date())/864e5);
   $('#pace').textContent=dl>0?'試験まで '+dl+' 日。習得(間隔21日以上)には時間がかかるため、新規の導入は試験の約30日前までに終えるのが目安です。未判定 '+n+' 語 ÷ 残り '+Math.max(1,dl-30)+' 日 ≒ 1日 '+Math.ceil(n/Math.max(1,dl-30))+' 語。':'試験日を設定すると、必要なペースを表示します。';
@@ -378,6 +384,8 @@ $('#wt').onchange=e=>{cfg.wait=Math.min(10,Math.max(0,parseInt(e.target.value,10
 $('#brk').onchange=e=>{cfg.brk=Math.min(60,Math.max(5,parseInt(e.target.value,10)||20));meta()};
 $('#exd').onchange=e=>{cfg.exam=e.target.value||cfg.exam;meta();stats()};
 $('#au').onchange=e=>{cfg.auto=e.target.checked;meta()};
+$('#vl').onchange=e=>{cfg.vl=e.target.value;meta()};
+$('#vr').onchange=e=>{cfg.vr=Math.min(1.5,Math.max(0.5,parseFloat(e.target.value)||0.9));meta()};
 $('#rt2').onchange=e=>{const v=parseFloat(e.target.value);if(v>=0.8&&v<=0.97){cfg.rt=v;mkSch();meta();show()}};
 $('#bk').onclick=()=>{try{dlf('vocab-backup.json',JSON.stringify({v:2,cards,cfg,log}))}catch(e){say('書き出しできませんでした')}};
 $('#rs').onchange=async e=>{
