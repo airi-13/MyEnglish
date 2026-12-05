@@ -92,6 +92,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .spk{min-width:40px;min-height:40px;border:0;background:transparent;font-size:1rem;vertical-align:middle;margin-right:2px}
 .tbw{overflow-x:auto}.tb{border-collapse:collapse;font-size:.8rem}.tb td,.tb th{border-bottom:1px solid var(--line);padding:4px 6px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;text-align:left}.tb select{padding:4px;font-size:.8rem;width:auto}
 #sm.g{margin-top:0}
+.auto{font-style:normal;font-size:.68rem;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-left:8px;vertical-align:middle}
 .del{min-height:36px;min-width:36px;border:0;background:transparent;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
@@ -149,6 +150,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <h2>取り込み前の確認</h2><div id="sm" class="g"></div><p id="sk" class="mut" style="margin-top:8px"></p>
 </div>
 <div class="btns"><button id="imp" class="cta sm" disabled>取り込む</button><button id="uni" class="ghost hide">直前の取り込みを元に戻す</button></div>
+<h2>意味を辞書で補う</h2><p class="mut" style="margin:0 0 8px">意味が空の語に、無料の英和辞書データ(EJDict。パブリックドメイン)の意味を入れます。教材の意味とは違うので、あとで直してかまいません。</p>
+<div class="btns"><button id="fd" class="ghost">意味が空の語を補う</button></div><p id="fdm" class="mut" style="margin-top:8px"></p>
+<label class="chk"><input id="ad" type="checkbox"><span>学習中に、意味が空の語を自動で補う</span></label>
 <details style="margin-top:18px"><summary class="mut">貼り付ける形式のヒント</summary>
 <p class="mut">・表計算ソフトの表をそのまま貼り付けると、列を自動で判定します(1行目が列名でもかまいません)。<br>・「12 abandon 動 捨てる」のように、番号・英単語・意味を空白でつないだ行も読めます。<br>・「abandon」だけを1行ずつ並べた一覧も使えます(番号は自動で付けられます)。<br>・同じ見出し語は、別の単語帳や別の行にあっても、1語にまとめ、語義・例文・番号を足します。<br>・CSVの文字化けは、Shift_JISの場合を自動で読み替えます。</p></details>
 </section>
@@ -186,7 +190,7 @@ const F=window.FSRS,$=s=>document.querySelector(s),LAB=['未判定','学習中',
 const LS=localStorage,ld=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}},sl=(k,v)=>{try{LS.setItem(k,JSON.stringify(v))}catch(e){say('端末への保存に失敗しました')}};
 const nk=h=>String(h).trim().toLowerCase().replace(/\s+/g,' ');
 const mig=c=>{if(c.k)return c;const o=Object.assign({},c,{k:nk(c.h),s:c.m?[{p:'',m:c.m,x:[]}]:[],t:c.e||'',r:c.n?[{b:'旧データ',n:c.n}]:[],o:c.n||0});delete o.n;delete o.m;delete o.e;return o};
-let cards=ld('vt.cards',[]).map(mig),idx=new Map(),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20,vl:'en-US',vr:0.9},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),
+let cards=ld('vt.cards',[]).map(mig),idx=new Map(),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20,vl:'en-US',vr:0.9,ad:true},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),
 cn=Object.assign({repo:'airi-13/MyEnglishRecord',br:'data',key:''},ld('vt.conn',{})),dset=new Set(ld('vt.dirty',[]).filter(x=>typeof x==='string')),mu=ld('vt.mu',0),
 syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50,shaMap=ld('vt.sha',{}),ru=ld('vt.ru',0),brOk=false,tmr=null,ses0=Date.now(),brkOn=false,hid=0,wk=null;
 const reidx=()=>{idx=new Map(cards.map(c=>[c.k,c]))};reidx();
@@ -279,7 +283,7 @@ function chkBreak(){if(!brkOn&&(Date.now()-ses0)/6e4>=cfg.brk){brkOn=true;say('�
 function senses(c){
   return c.s.map(s=>{const d=el('div',{className:'sense'});
     if(s.p)d.append(el('b',{textContent:s.p}));
-    d.append(el('span',{className:'m',textContent:s.m||'(意味は未入力)'}));
+    d.append(el('span',{className:'m',textContent:s.m||'(意味は未入力)'}));if(s.a)d.append(el('em',{className:'auto',textContent:'辞書'}));
     if(s.x.length){const xs=el('div',{className:'exs'});s.x.forEach(x=>{xs.append(el('div',{},[el('button',{className:'spk',textContent:'🔊',title:'この例文を聞く',onclick:()=>speak(x.e)}),x.e]));if(x.j)xs.append(el('div',{className:'ja',textContent:x.j}))});d.append(xs)}
     return d});
 }
@@ -299,6 +303,7 @@ function show(){
   const rec=sch.repeat(toC(c),new Date());
   [1,2,3,4].forEach(r=>{$('#rb'+r).lastChild.textContent=fmt(rec[r].card.due)});
   if(cfg.auto)speak(c.h);
+  autoFill(c);
   const bar=$('#cdbar');bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;
   let w=cfg.wait;
   if(w>0){b.disabled=true;b.textContent='思い出してから…';bar.style.transition='width '+w+'s linear';bar.style.width='100%';
@@ -354,6 +359,42 @@ $('#ers').onclick=()=>{if(!sel)return;fromC(F.createEmptyCard(new Date()),sel);d
 $('#ecl').onclick=()=>$('#ed').classList.add('hide');
 $('#q').oninput=()=>{lim=50;list()};$('#f').onchange=()=>{lim=50;list()};$('#more').onclick=()=>{lim+=50;list()};
 
+const dictC={};
+async function dictLoad(l){
+  if(dictC[l]!==undefined)return dictC[l];
+  try{const r=await fetch('dict/'+l+'.json');if(!r.ok)throw 0;dictC[l]=await r.json()}catch(e){dictC[l]=null}
+  return dictC[l];
+}
+const cands=w=>{const a=[w],add=x=>{if(x&&x.length>1&&!a.includes(x))a.push(x)};
+  if(/ies$/.test(w))add(w.slice(0,-3)+'y');if(/ied$/.test(w))add(w.slice(0,-3)+'y');
+  if(/es$/.test(w))add(w.slice(0,-2));if(/s$/.test(w))add(w.slice(0,-1));
+  if(/ed$/.test(w)){add(w.slice(0,-2));add(w.slice(0,-1));if(/(.)\1ed$/.test(w))add(w.slice(0,-3))}
+  if(/ing$/.test(w)){add(w.slice(0,-3));add(w.slice(0,-3)+'e');if(/(.)\1ing$/.test(w))add(w.slice(0,-4))}
+  if(/ly$/.test(w))add(w.slice(0,-2));return a};
+const cleanM=t=>t.replace(/[『』]/g,'').replace(/〈[CU]〉/g,'').replace(/\s+/g,' ').trim();
+const noMean=c=>!c.d&&!c.s.some(x=>x.m);
+async function dictFind(c){
+  const w=c.k,l=/^[a-z]/.test(w)?w[0]:'_',D=await dictLoad(l);if(!D)return null;
+  for(const x of cands(w)){if(D[x]){const ms=D[x].split(' / ').map(cleanM).filter(Boolean).slice(0,5);if(ms.length)return ms}}
+  return undefined;
+}
+function dictApply(c,ms){ms.forEach(m=>{if(!c.s.some(x=>x.m===m))c.s.push({p:'',m,x:[],a:1})});dirty(c)}
+async function fillAll(){
+  const ts=live().filter(noMean);if(!ts.length){$('#fdm').textContent='意味が空の語は、ありません。';return}
+  $('#fd').disabled=true;let ok=0,nf=[],off=false;
+  for(let i=0;i<ts.length;i++){
+    if(i%200===0)$('#fdm').textContent='補っています… '+i+' / '+ts.length;
+    const r=await dictFind(ts[i]);if(r===null){off=true;break}if(r){dictApply(ts[i],r);ok++}else nf.push(ts[i].h)
+  }
+  $('#fd').disabled=false;build();show();
+  $('#fdm').textContent=off?'辞書のデータを読み込めませんでした。通信を確認してください。':'補えた語: '+ok+' 語。見つからなかった語: '+nf.length+' 語'+(nf.length?'('+nf.slice(0,8).join('、')+(nf.length>8?' ほか':'')+')。活用形(abandonedなど)は、基本形で登録すると見つかります。':'。');
+}
+$('#fd').onclick=fillAll;
+const tried=new Set();
+async function autoFill(c){
+  if(!cfg.ad||!noMean(c)||tried.has(c.k))return;tried.add(c.k);
+  const r=await dictFind(c);if(r&&noMean(c)){dictApply(c,r);if(queue[0]===c){$('#sn').replaceChildren(...senses(c),...(allEx(c).length>1?[]:[]))}}
+}
 function refreshBooks(){
   $('#bl').replaceChildren(...books().map(b=>el('option',{value:b})));
   $('#bs').replaceChildren(...books().map(b=>el('span',{className:'chip',textContent:b+' '+live().filter(c=>c.r.some(x=>x.b===b)).length+'語'})));
@@ -459,7 +500,7 @@ $('#exp').onclick=()=>{
 };
 
 function streak(){let k=0;const d=new Date();for(let i=0;i<400;i++){const o=log.days[key(d)];if(o&&o.n+o.r>0)k++;else if(i>0)break;d.setDate(d.getDate()-1)}return k}
-function ui(){$('#vl').value=cfg.vl;$('#vr').value=cfg.vr;$('#np').value=cfg.np;$('#rt2').value=cfg.rt;$('#wt').value=cfg.wait;$('#brk').value=cfg.brk;$('#exd').value=cfg.exam;$('#au').checked=!!cfg.auto}
+function ui(){$('#ad').checked=!!cfg.ad;$('#vl').value=cfg.vl;$('#vr').value=cfg.vr;$('#np').value=cfg.np;$('#rt2').value=cfg.rt;$('#wt').value=cfg.wait;$('#brk').value=cfg.brk;$('#exd').value=cfg.exam;$('#au').checked=!!cfg.auto}
 function pace(n){
   const dl=Math.ceil((new Date(cfg.exam+'T00:00:00')-new Date())/864e5);
   $('#pace').textContent=dl>0?'試験まで '+dl+' 日。習得(間隔21日以上)には時間がかかるため、新規の導入は試験の約30日前までに終えるのが目安です。未判定 '+n+' 語 ÷ 残り '+Math.max(1,dl-30)+' 日 ≒ 1日 '+Math.ceil(n/Math.max(1,dl-30))+' 語。':'試験日を設定すると、必要なペースを表示します。';
@@ -485,6 +526,7 @@ $('#wt').onchange=e=>{cfg.wait=Math.min(10,Math.max(0,parseInt(e.target.value,10
 $('#brk').onchange=e=>{cfg.brk=Math.min(60,Math.max(5,parseInt(e.target.value,10)||20));meta()};
 $('#exd').onchange=e=>{cfg.exam=e.target.value||cfg.exam;meta();stats()};
 $('#au').onchange=e=>{cfg.auto=e.target.checked;meta()};
+$('#ad').onchange=e=>{cfg.ad=e.target.checked;meta()};
 $('#vl').onchange=e=>{cfg.vl=e.target.value;meta()};
 $('#vr').onchange=e=>{cfg.vr=Math.min(1.5,Math.max(0.5,parseFloat(e.target.value)||0.9));meta()};
 $('#rt2').onchange=e=>{const v=parseFloat(e.target.value);if(v>=0.8&&v<=0.97){cfg.rt=v;mkSch();meta();show()}};

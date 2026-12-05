@@ -8,3 +8,6 @@
 ## 公開
 1. リポジトリのSettings → Pages → Deploy from a branch → `main` / `/(root)`
 2. `https://<ユーザー名>.github.io/<リポジトリ名>/` を開く
+
+## 辞書データ
+`dict/` は、EJDict(ejdict-hand)から作った英和辞書データ(CC0 1.0)。入手元と加工は `dict/LICENSE-EJDict.txt` を参照。

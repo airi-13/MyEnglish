@@ -1,0 +1,5 @@
+この dict/ フォルダのデータは、EJDict (ejdict-hand) から作成しました。
+作者: kujirahand
+入手元: https://github.com/kujirahand/EJDict
+ライセンス: CC0 1.0 Universal(パブリックドメイン)
+加工: 見出し語を小文字にし、先頭の英字ごとのJSONファイルに分割しました。
