@@ -142,6 +142,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <label class="fld">単語帳の名前<input id="bn" list="bl" placeholder="例: データベース3600"></label><datalist id="bl"></datalist>
 <div id="bs" class="chips" style="margin-top:8px"></div>
 <div class="btns"><button id="pf" class="ghost">ファイルを選ぶ(CSV・TSV・テキスト)</button><input id="fi" type="file" accept=".csv,.tsv,.txt,text/*" class="hide"></div>
+<p class="mut" style="margin:14px 0 6px">形式に迷うときは、テンプレートを使います。</p>
+<div class="btns" style="margin-top:0"><button id="tc" class="ghost">テンプレートをコピー</button><button id="td" class="ghost">テンプレートをダウンロード(CSV)</button><button id="ts" class="ghost">サンプルを入力欄に入れる</button></div>
+<p class="mut" style="margin:6px 0 0;font-size:.78rem">「コピー」は、表計算ソフトやメモに貼り付けて書き足す用です。サンプルの行(abandon・ability)は、消してから使います。</p>
 <label class="fld">または、ここに貼り付け(表計算ソフトの表、スマホで読み取ったテキスト、単語だけの一覧)<textarea id="csv" rows="6" placeholder="12&#9;abandon&#9;動&#9;捨てる&#9;He abandoned his plan.&#9;彼は計画を捨てた"></textarea></label>
 <div id="pv" class="hide">
 <h2 style="margin-top:18px">列の割り当て</h2><p class="mut" style="margin:0 0 6px">自動で判定しています。違う列は、上の選択で直してください。</p>
@@ -395,6 +398,11 @@ async function autoFill(c){
   if(!cfg.ad||!noMean(c)||tried.has(c.k))return;tried.add(c.k);
   const r=await dictFind(c);if(r&&noMean(c)){dictApply(c,r);if(queue[0]===c){$('#sn').replaceChildren(...senses(c),...(allEx(c).length>1?[]:[]))}}
 }
+const TPL=[['番号','見出し語','品詞','意味','例文','例文の訳'],['12','abandon','動','捨てる','He abandoned his plan.','彼は計画を捨てた'],['12','abandon','動','見捨てる','She abandoned her child.',''],['13','ability','名','能力','','']];
+const TSV=TPL.map(r=>r.join('\t')).join('\n'),qq=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+$('#tc').onclick=async()=>{try{await navigator.clipboard.writeText(TSV);say('テンプレートをコピーしました。表計算ソフトやメモに貼り付けて、書き足します')}catch(e){$('#csv').value=TSV;anal();say('コピーできなかったので、入力欄に入れました。選択してコピーしてください')}};
+$('#td').onclick=()=>{try{dlf('単語帳テンプレート.csv','\uFEFF'+TPL.map(r=>r.map(qq).join(',')).join('\r\n'))}catch(e){say('ダウンロードできませんでした')}};
+$('#ts').onclick=()=>{$('#csv').value=TSV;anal()};
 function refreshBooks(){
   $('#bl').replaceChildren(...books().map(b=>el('option',{value:b})));
   $('#bs').replaceChildren(...books().map(b=>el('span',{className:'chip',textContent:b+' '+live().filter(c=>c.r.some(x=>x.b===b)).length+'語'})));
