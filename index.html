@@ -95,12 +95,21 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .auto{font-style:normal;font-size:.68rem;color:var(--mut);border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-left:8px;vertical-align:middle}
 .del{min-height:36px;min-width:36px;border:0;background:transparent;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.sent{font-size:clamp(1.3rem,5.6vw,1.8rem)!important;line-height:1.45;font-weight:700;letter-spacing:0!important}
+button.chip{border:0;cursor:pointer;min-height:32px;padding:0 12px;font-size:.8rem}button.chip.on{background:var(--mark);color:#1c2233;font-weight:700}
+.ptext p{margin:0 0 14px;line-height:2}.pn{font-size:.72rem;color:var(--mut);margin-right:6px}
+.pw{cursor:pointer;border-bottom:2px dotted transparent}.pw[data-s="1"]{border-bottom-color:var(--r2)}.pw[data-s="m"]{border-bottom-color:var(--r4)}
+.ck{border-top:1px solid var(--line);padding:10px 0}.ck p{margin:0 0 6px}.ck .ja{color:var(--red);font-weight:700}
+.mk{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mk button{min-width:44px;min-height:40px}.mk button.on{background:var(--ink);color:var(--paper)}.mk select{width:auto}
 </style></head><body>
 <header><b>単語帳</b><span id="sst" data-s="off"></span></header>
 <p id="msg" class="toast hide"></p>
 <main>
 <section id="s" class="hide">
 <div class="prog" aria-hidden="true"><i id="pg"></i></div><p class="pgt" id="pgt"></p>
+<div style="margin-top:8px"><button id="scb" class="ghost" style="min-height:36px;font-size:.85rem">範囲: すべて</button></div>
+<div id="scp" class="edit hide"><p class="mut" style="margin:0 0 6px">単語帳</p><div id="scbk" class="chips"></div><p class="mut" style="margin:10px 0 6px">タグ</p><div id="sctg" class="chips"></div>
+<label class="chk"><input id="scs" type="checkbox" checked><span>例文カードを含める</span></label></div>
 <article class="page">
 <p class="no"><span id="no" class="chips"></span><em id="bad" class="hide">苦手</em></p>
 <div class="hwrow"><h1 id="hw"></h1><button id="sp" aria-label="発音を聞く">🔊</button></div>
@@ -120,11 +129,12 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 </section>
 
 <section id="w" class="hide">
-<div class="find"><input id="q" type="search" placeholder="見出し語・意味・例文・番号で検索"><select id="f"><option value="all">すべて</option><option value="new">未判定</option><option value="lrn">学習中</option><option value="rev">復習中</option><option value="mas">習得</option><option value="lch">苦手</option></select></div>
+<div class="find"><input id="q" type="search" placeholder="見出し語・意味・例文・番号で検索"><select id="f"><option value="all">すべて</option><option value="new">未判定</option><option value="lrn">学習中</option><option value="rev">復習中</option><option value="mas">習得</option><option value="lch">苦手</option><option value="sen">例文カード</option></select></div>
 <p class="mut" id="cnt"></p>
 <div id="ed" class="edit hide"><b id="et"></b><div id="eref" class="mut"></div>
 <div id="es"></div><button id="eas" class="ghost" style="margin-top:10px">＋ 語義を追加</button>
 <label>覚え方メモ<textarea id="ee" rows="2"></textarea></label>
+<label>タグ(カンマで区切る)<input id="etg"></label>
 <div class="btns"><button id="esv" class="cta sm">保存</button><button id="ers" class="ghost">未判定に戻す</button><button id="edl" class="ghost">この語を削除</button><button id="ecl" class="ghost">閉じる</button></div></div>
 <div id="ls"></div><button id="more" class="ghost wide hide">もっと見る</button>
 </section>
@@ -153,11 +163,33 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <h2>取り込み前の確認</h2><div id="sm" class="g"></div><p id="sk" class="mut" style="margin-top:8px"></p>
 </div>
 <div class="btns"><button id="imp" class="cta sm" disabled>取り込む</button><button id="uni" class="ghost hide">直前の取り込みを元に戻す</button></div>
+<label class="fld">タグ(任意。この取り込みの語に付けます。例: 心理学。カンマで区切って複数)<input id="tg"></label>
+<label class="chk"><input id="as" type="checkbox" checked><span>例文があれば、例文カードも作る</span></label>
+<h2>例文カード</h2><p class="mut" style="margin:0 0 8px">登録済みの語の例文を、1文ごとの復習カードにします(すでにあるものは、飛ばします)。</p>
+<div class="btns"><button id="fs" class="ghost">例文カードを作る</button></div><p id="fsm" class="mut" style="margin-top:8px"></p>
 <h2>意味を辞書で補う</h2><p class="mut" style="margin:0 0 8px">意味が空の語に、無料の英和辞書データ(EJDict。パブリックドメイン)の意味を入れます。教材の意味とは違うので、あとで直してかまいません。</p>
 <div class="btns"><button id="fd" class="ghost">意味が空の語を補う</button></div><p id="fdm" class="mut" style="margin-top:8px"></p>
 <label class="chk"><input id="ad" type="checkbox"><span>学習中に、意味が空の語を自動で補う</span></label>
 <details style="margin-top:18px"><summary class="mut">貼り付ける形式のヒント</summary>
 <p class="mut">・表計算ソフトの表をそのまま貼り付けると、列を自動で判定します(1行目が列名でもかまいません)。<br>・「12 abandon 動 捨てる」のように、番号・英単語・意味を空白でつないだ行も読めます。<br>・「abandon」だけを1行ずつ並べた一覧も使えます(番号は自動で付けられます)。<br>・同じ見出し語は、別の単語帳や別の行にあっても、1語にまとめ、語義・例文・番号を足します。<br>・CSVの文字化けは、Shift_JISの場合を自動で読み替えます。</p></details>
+</section>
+
+<section id="v" class="hide">
+<div id="pl"><div class="btns" style="margin-top:14px"><button id="pn" class="cta sm">＋ 長文を登録する</button></div><p class="mut" style="margin:8px 0 0">英文を登録して、制限時間つきで全訳の練習をします。知らない語は、タップして登録できます。</p><div id="pls" style="margin-top:12px"></div></div>
+<div id="pf2" class="hide"><h2 style="margin-top:14px">長文を登録する</h2>
+<label class="fld">タイトル(例: 過去問2024 大問1)<input id="pti"></label>
+<label class="fld">英文(自分の勉強のために使うものを貼り付けます)<textarea id="ptx" rows="9"></textarea></label>
+<label class="fld">模範訳(任意。日本語。文の数が英文と同じなら、文ごとに対応させます)<textarea id="pja" rows="5"></textarea></label>
+<div class="btns"><button id="psv" class="cta sm">保存</button><button id="pcx2" class="ghost">やめる</button></div></div>
+<div id="pr" class="hide">
+<div class="btns" style="margin-top:12px"><button id="pbk" class="ghost">← 一覧</button><button id="ped" class="ghost">編集</button><button id="pdl" class="ghost">削除</button></div>
+<h2 id="ptt" style="margin-top:12px"></h2><p id="pcv" class="mut" style="margin:0"></p>
+<div class="find" style="align-items:center"><input id="ptm" type="number" min="0" placeholder="制限(分)" style="width:110px"><button id="pst" class="ghost">開始</button><span id="ptk" class="mut">00:00</span><button id="pen" class="ghost" style="margin-left:auto">終了して確認</button></div>
+<div id="ptx2" class="ptext" style="margin-top:14px"></div>
+<div id="pwd" class="edit hide"><b id="pwt"></b><div id="pwm" class="mut" style="margin:6px 0"></div><div class="btns" style="margin-top:6px"><button id="pwk" class="ghost">🔊</button><button id="pwb" class="cta sm">登録する(この文を例文に)</button><button id="pwc" class="ghost">閉じる</button></div></div>
+<label class="fld">自分の全訳(紙に書いた場合は、空欄でかまいません)<textarea id="pmy" rows="6"></textarea></label>
+<div class="btns"><button id="pcp" class="ghost">AI添削用にコピー</button></div><textarea id="pcx" rows="6" class="hide" style="margin-top:8px"></textarea>
+<div id="pck"></div><div id="phs"></div></div>
 </section>
 
 <section id="i" class="hide">
@@ -166,6 +198,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <h2>学習のしかた</h2>
 <label class="fld">新規カード/日(判定期間は100、その後は10〜20)<input id="np" type="number" min="0" max="500"></label>
 <label class="fld">目標保持率(0.80〜0.97)<input id="rt2" type="number" min="0.8" max="0.97" step="0.01"></label>
+<label class="fld">新規の例文カード/日<input id="nsc" type="number" min="0" max="200"></label>
 <label class="fld">答えを見る前に思い出す時間(秒。0で無効)<input id="wt" type="number" min="0" max="10"></label>
 <label class="fld">休憩を提案するまでの時間(分)<input id="brk" type="number" min="5" max="60"></label>
 <label class="fld">試験日(必要なペースの計算に使います)<input id="exd" type="date"></label>
@@ -183,6 +216,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 <nav>
 <button data-t="s" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>学習</button>
 <button data-t="w"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>語</button>
+<button data-t="v"><svg viewBox="0 0 24 24"><path d="M12 7v12M12 7C10 5.5 7 5 4 5v12c3 0 6 .5 8 2 2-1.5 5-2 8-2V5c-3 0-6 .5-8 2z"/></svg>読解</button>
 <button data-t="r"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>登録</button>
 <button data-t="p"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>進捗</button>
 <button data-t="i"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2"/><circle cx="15" cy="16" r="2"/></svg>設定</button>
@@ -193,7 +227,7 @@ const F=window.FSRS,$=s=>document.querySelector(s),LAB=['未判定','学習中',
 const LS=localStorage,ld=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}},sl=(k,v)=>{try{LS.setItem(k,JSON.stringify(v))}catch(e){say('端末への保存に失敗しました')}};
 const nk=h=>String(h).trim().toLowerCase().replace(/\s+/g,' ');
 const mig=c=>{if(c.k)return c;const o=Object.assign({},c,{k:nk(c.h),s:c.m?[{p:'',m:c.m,x:[]}]:[],t:c.e||'',r:c.n?[{b:'旧データ',n:c.n}]:[],o:c.n||0});delete o.n;delete o.m;delete o.e;return o};
-let cards=ld('vt.cards',[]).map(mig),idx=new Map(),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20,vl:'en-US',vr:0.9,ad:true},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),
+let cards=ld('vt.cards',[]).map(mig),idx=new Map(),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20,vl:'en-US',vr:0.9,ad:true,sc:{bk:[],tg:[],sn:true},ns:10},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),
 cn=Object.assign({repo:'airi-13/MyEnglishRecord',br:'data',key:''},ld('vt.conn',{})),dset=new Set(ld('vt.dirty',[]).filter(x=>typeof x==='string')),mu=ld('vt.mu',0),
 syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50,shaMap=ld('vt.sha',{}),ru=ld('vt.ru',0),brOk=false,tmr=null,ses0=Date.now(),brkOn=false,hid=0,wk=null;
 const reidx=()=>{idx=new Map(cards.map(c=>[c.k,c]))};reidx();
@@ -208,7 +242,7 @@ const mkSch=()=>{sch=F.fsrs(F.generatorParameters({request_retention:cfg.rt,enab
 const fmt=d=>{const m=(d-new Date())/60000;return m<60?Math.max(1,Math.round(m))+'分':m<1440?Math.round(m/60)+'時間':m<43200?Math.round(m/1440)+'日':Math.round(m/43200)+'か月'};
 const later=(k,fn,ms=600)=>{clearTimeout(tm[k]);tm[k]=setTimeout(fn,ms)};
 const el=(t,o={},ch=[])=>{const e=document.createElement(t);Object.assign(e,o);e.append(...ch);return e};
-const live=()=>cards.filter(c=>!c.d);
+const live=()=>cards.filter(c=>!c.d&&!c.q&&!c.pa),sents=()=>cards.filter(c=>!c.d&&c.q),pass=()=>cards.filter(c=>!c.d&&c.pa);
 const books=()=>[...new Set(live().flatMap(c=>c.r.map(x=>x.b)))];
 const mt=c=>c.s.map(s=>s.m).filter(Boolean).join(' / ');
 const cache=()=>{sl('vt.cards',cards);sl('vt.cfg',cfg);sl('vt.log',log);sl('vt.dirty',[...dset])};
@@ -273,11 +307,12 @@ async function sync(){
 $('#cs').onclick=()=>{cn={repo:$('#cr').value.trim(),br:'data',key:$('#ck').value.trim(),exp:$('#ce').value};brOk=false;sl('vt.conn',cn);sync()};
 
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const mix=(a,b)=>{const o=[];let i=0,j=0;while(i<a.length||j<b.length){if(j<b.length&&(i>=a.length||j/b.length<=i/a.length))o.push(b[j++]);else o.push(a[i++])}return o};
 function build(){
-  const now=new Date(),d=shuf(live().filter(c=>c.state!==0&&new Date(c.due)<=now));
-  const nw=live().filter(c=>c.state===0).sort((a,b)=>(a.o||0)-(b.o||0)).slice(0,Math.max(0,cfg.np-T().n));
-  queue=[];let i=0,j=0;
-  while(i<d.length||j<nw.length){if(j<nw.length&&(i>=d.length||j/nw.length<=i/d.length))queue.push(nw[j++]);else queue.push(d[i++])}
+  const now=new Date(),od=(a,b)=>(a.o||0)-(b.o||0);
+  const d=shuf([...live(),...sents()].filter(c=>c.state!==0&&new Date(c.due)<=now&&inScope(c)));
+  const nw=mix(live().filter(c=>c.state===0&&inScope(c)).sort(od).slice(0,Math.max(0,cfg.np-T().n)),sents().filter(c=>c.state===0&&inScope(c)).sort(od).slice(0,Math.max(0,(cfg.ns??10)-(T().sn||0))));
+  queue=mix(d,nw);
 }
 const speak=(t,more)=>{if(!('speechSynthesis' in window)||!t)return;const u=new SpeechSynthesisUtterance(t);u.lang=cfg.vl||'en-US';u.rate=+cfg.vr||0.9;
   const vs=speechSynthesis.getVoices?speechSynthesis.getVoices():[],v=vs.find(x=>x.lang.replace('_','-')===u.lang)||vs.find(x=>x.lang.replace('_','-').startsWith(u.lang.slice(0,2)));if(v)u.voice=v;
@@ -295,18 +330,27 @@ function show(){
   clearInterval(tmr);
   const c=queue[0],b=$('#show'),sh=$('#sheet'),bd=$('#bd');
   ['#rt','#hint'].forEach(x=>$(x).classList.add('hide'));b.classList.remove('hide');$('#un').disabled=!last;
-  {const dn=T().n+T().r;$('#pg').style.width=(dn+queue.length?Math.round(dn/(dn+queue.length)*100):0)+'%'}
+  {const dn=T().n+(T().sn||0)+T().r;$('#pg').style.width=(dn+queue.length?Math.round(dn/(dn+queue.length)*100):0)+'%'}
   sh.classList.remove('open');bd.inert=true;
-  if(!c){b.disabled=false;b.classList.add('hide');['#bd','#sheet','#sp','#bad'].forEach(x=>$(x).classList.add('hide'));$('#no').replaceChildren();$('#hw').textContent='今日の学習は完了です';$('#pgt').textContent='お疲れさまでした';return}
+  if(!c){b.disabled=false;b.classList.add('hide');['#bd','#sheet','#sp','#bad'].forEach(x=>$(x).classList.add('hide'));$('#no').replaceChildren();$('#hw').classList.remove('sent');$('#hw').textContent='今日の学習は完了です';$('#pgt').textContent='お疲れさまでした';return}
   ['#bd','#sheet'].forEach(x=>$(x).classList.remove('hide'));
   $('#pgt').textContent='残り '+queue.length+' 枚';
   $('#sp').classList.toggle('hide',!('speechSynthesis' in window));
-  $('#no').replaceChildren(...c.r.map(x=>el('span',{className:'chip',textContent:x.b+' No.'+x.n})));$('#bad').classList.toggle('hide',c.lapses<5);
-  $('#hw').textContent=c.h;$('#sn').replaceChildren(...senses(c),...(allEx(c).length>1?[el('button',{className:'ghost',textContent:'🔊 例文をすべて読む',style:'margin-top:10px',onclick:()=>allEx(c).forEach((t,i)=>speak(t,i>0))})]:[]));$('#mean').value='';$('#ex').value=c.t||'';$('#lp').classList.toggle('hide',c.lapses<3);
+  $('#bad').classList.toggle('hide',c.lapses<5);$('#lp').classList.toggle('hide',c.lapses<3);$('#hw').classList.toggle('sent',!!c.q);
+  if(c.q){
+    $('#no').replaceChildren(el('span',{className:'chip',textContent:'例文カード'}),...(c.bs||[]).map(x=>el('span',{className:'chip',textContent:x})));
+    $('#hw').textContent=c.e;$('#sn').replaceChildren(el('div',{className:'sense'},[el('span',{className:'m',textContent:c.j||'(訳は未入力)'})]));
+    $('#mean').value='';$('#mean').placeholder=c.j?'訳を直す場合は、下の「編集」から':'訳を追加(任意)';$('#ex').value=c.t||'';
+    if(cfg.auto)speak(c.e);
+  }else{
+    $('#mean').placeholder='教材で確認して入力';
+    $('#no').replaceChildren(...c.r.map(x=>el('span',{className:'chip',textContent:x.b+' No.'+x.n})));
+    $('#hw').textContent=c.h;$('#sn').replaceChildren(...senses(c),...(allEx(c).length>1?[el('button',{className:'ghost',textContent:'🔊 例文をすべて読む',style:'margin-top:10px',onclick:()=>allEx(c).forEach((t,i)=>speak(t,i>0))})]:[]));$('#mean').value='';$('#ex').value=c.t||'';
+    if(cfg.auto)speak(c.h);
+    autoFill(c);
+  }
   const rec=sch.repeat(toC(c),new Date());
   [1,2,3,4].forEach(r=>{$('#rb'+r).lastChild.textContent=fmt(rec[r].card.due)});
-  if(cfg.auto)speak(c.h);
-  autoFill(c);
   const bar=$('#cdbar');bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;
   let w=cfg.wait;
   if(w>0){b.disabled=true;b.textContent='思い出してから…';bar.style.transition='width '+w+'s linear';bar.style.width='100%';
@@ -315,23 +359,24 @@ function show(){
 }
 function rate(r){
   const c=queue[0];if(!c)return;
-  const snap=JSON.parse(JSON.stringify(c)),t=T(),isNew=c.state===0;
-  const mv=$('#mean').value.trim();if(mv&&!c.s.some(x=>x.m===mv))c.s.push({p:'',m:mv,x:[]});
+  const snap=JSON.parse(JSON.stringify(c)),t=T(),isNew=c.state===0,isS=!!c.q;
+  const mv=$('#mean').value.trim();
+  if(isS){if(mv&&!c.j)c.j=mv}else if(mv&&!c.s.some(x=>x.m===mv))c.s.push({p:'',m:mv,x:[]});
   c.t=$('#ex').value.trim();
-  isNew?t.n++:t.r++;
+  if(isNew){isS?t.sn=(t.sn||0)+1:t.n++}else t.r++;
   fromC(sch.next(toC(c),new Date(),r).card,c);
-  t.m=live().filter(mas).length;last={c,snap,isNew};
+  t.m=live().filter(mas).length;last={c,snap,isNew,isS};
   queue.shift();if(new Date(c.due)-new Date()<20*60000)queue.push(c);
   dirty(c);svLog();chkBreak();show();
 }
 $('#un').onclick=()=>{
-  if(!last)return;const{c,snap,isNew}=last,t=T();
-  Object.keys(snap).forEach(k=>c[k]=snap[k]);isNew?t.n--:t.r--;
+  if(!last)return;const{c,snap,isNew,isS}=last,t=T();
+  Object.keys(snap).forEach(k=>c[k]=snap[k]);if(isNew){isS?t.sn--:t.n--}else t.r--;
   queue=queue.filter(x=>x!==c);queue.unshift(c);last=null;dirty(c);svLog();show();
 };
 $('#show').onclick=()=>{if(!queue[0])return;$('#sheet').classList.add('open');$('#bd').inert=false;['#rt','#hint'].forEach(x=>$(x).classList.remove('hide'));$('#show').classList.add('hide')};
-$('#sp').onclick=()=>{const c=queue[0];if(c)speak(c.h)};
-$('#ed2').onclick=()=>{const c=queue[0];if(!c)return;$('nav button[data-t="w"]').click();edit(c)};
+$('#sp').onclick=()=>{const c=queue[0];if(c)speak(c.q?c.e:c.h)};
+$('#ed2').onclick=()=>{const c=queue[0];if(!c)return;$('nav button[data-t="w"]').click();c.q?editS(c):edit(c)};
 [['もう一度',1],['難しい',2],['良い',3],['簡単',4]].forEach(([t,r])=>{
   const b=document.createElement('button');b.id='rb'+r;b.className='r'+r;b.append(t,document.createElement('small'));b.onclick=()=>rate(r);$('#rt').appendChild(b)});
 document.addEventListener('keydown',e=>{
@@ -341,6 +386,7 @@ document.addEventListener('keydown',e=>{
 });
 
 function list(){
+  if($('#f').value==='sen')return listS();
   const q=$('#q').value.trim().toLowerCase(),f=$('#f').value;
   const a=live().filter(c=>(!q||c.h.toLowerCase().includes(q)||mt(c).toLowerCase().includes(q)||(c.t||'').toLowerCase().includes(q)||c.r.some(x=>String(x.n)===q||x.b.toLowerCase().includes(q))||c.s.some(s=>s.x.some(y=>(y.e+' '+y.j).toLowerCase().includes(q))))&&(f==='all'||(f==='new'&&c.state===0)||(f==='lrn'&&(c.state===1||c.state===3))||(f==='rev'&&c.state===2)||(f==='mas'&&mas(c))||(f==='lch'&&c.lapses>=5)));
   if(f==='lch')a.sort((x,y)=>y.lapses-x.lapses);
@@ -354,9 +400,22 @@ function renderEd(){
     const xs=s.x.map((x,j)=>el('div',{className:'xx'},[el('input',{value:x.e,placeholder:'例文(英)',oninput:e=>{x.e=e.target.value}}),el('input',{value:x.j,placeholder:'訳',oninput:e=>{x.j=e.target.value}}),el('button',{className:'del',textContent:'×',onclick:()=>{s.x.splice(j,1);renderEd()}})]));
     return el('div',{className:'sed'},[el('div',{className:'l'},[el('input',{value:s.p,placeholder:'品詞',oninput:e=>{s.p=e.target.value}}),el('input',{value:s.m,placeholder:'意味',oninput:e=>{s.m=e.target.value}}),el('button',{className:'del',textContent:'削除',onclick:()=>{wk.splice(i,1);renderEd()}})]),...xs,el('button',{className:'ghost',textContent:'＋ 例文',style:'margin-top:8px',onclick:()=>{s.x.push({e:'',j:''});renderEd()}})])}));
 }
-function edit(c){sel=c;wk=JSON.parse(JSON.stringify(c.s));$('#et').textContent=c.h;$('#eref').textContent=c.r.map(x=>x.b+' No.'+x.n).join(' / ');$('#ee').value=c.t||'';renderEd();$('#ed').classList.remove('hide');scrollTo(0,0)}
+function edit(c){sel=c;$('#eas').classList.remove('hide');$('#etg').value=(c.g||[]).join(', ');wk=JSON.parse(JSON.stringify(c.s));$('#et').textContent=c.h;$('#eref').textContent=c.r.map(x=>x.b+' No.'+x.n).join(' / ');$('#ee').value=c.t||'';renderEd();$('#ed').classList.remove('hide');scrollTo(0,0)}
 $('#eas').onclick=()=>{if(wk)wk.push({p:'',m:'',x:[]});renderEd()};
-$('#esv').onclick=()=>{if(!sel)return;sel.s=wk.filter(s=>s.m.trim()||s.x.some(x=>x.e.trim())).map(s=>({p:s.p.trim(),m:s.m.trim(),x:s.x.filter(x=>x.e.trim()||x.j.trim())}));sel.t=$('#ee').value.trim();dirty(sel);$('#ed').classList.add('hide');list()};
+const tagsIn=()=>$('#etg').value.split(/[,、]/).map(x=>x.trim()).filter(Boolean);
+let wkS=null;
+function editS(c){sel=c;wkS={e:c.e,j:c.j||''};$('#et').textContent='例文カード';$('#eref').textContent=(c.bs||[]).join(' / ');$('#ee').value=c.t||'';$('#etg').value=(c.g||[]).join(', ');
+  $('#es').replaceChildren(el('label',{className:'fld',textContent:'英文'},[el('textarea',{rows:2,value:c.e,oninput:ev=>{wkS.e=ev.target.value}})]),el('label',{className:'fld',textContent:'訳'},[el('textarea',{rows:2,value:c.j||'',oninput:ev=>{wkS.j=ev.target.value}})]));
+  $('#eas').classList.add('hide');$('#ed').classList.remove('hide');scrollTo(0,0)}
+function listS(){
+  const q=$('#q').value.trim().toLowerCase(),a=sents().filter(c=>!q||(c.e+' '+c.j+' '+(c.t||'')).toLowerCase().includes(q)).sort((x,y)=>(y.o||0)-(x.o||0));
+  $('#cnt').textContent=a.length+' 文';
+  $('#ls').replaceChildren(...a.slice(0,lim).map(c=>{const d=el('div',{className:'row',onclick:()=>editS(c)},[el('span',{className:'mm',style:'color:var(--ink);font-weight:700',textContent:c.e}),el('span',{className:'rf',textContent:c.j?'':'訳なし'})]);d.dataset.s=mas(c)?'m':c.state;return d}));
+  $('#more').classList.toggle('hide',a.length<=lim);
+}
+$('#esv').onclick=()=>{if(!sel)return;
+  if(sel.q){sel.e=wkS.e.trim()||sel.e;sel.j=wkS.j.trim();sel.t=$('#ee').value.trim();sel.g=tagsIn();dirty(sel);build();show();$('#ed').classList.add('hide');list();return}
+  sel.s=wk.filter(s=>s.m.trim()||s.x.some(x=>x.e.trim())).map(s=>({p:s.p.trim(),m:s.m.trim(),x:s.x.filter(x=>x.e.trim()||x.j.trim())}));sel.t=$('#ee').value.trim();sel.g=tagsIn();dirty(sel);$('#ed').classList.add('hide');list()};
 $('#edl').onclick=()=>{if(!sel)return;sel.d=1;dirty(sel);$('#ed').classList.add('hide');build();show();list()};
 $('#ers').onclick=()=>{if(!sel)return;fromC(F.createEmptyCard(new Date()),sel);dirty(sel);build();show();$('#ed').classList.add('hide');list()};
 $('#ecl').onclick=()=>$('#ed').classList.add('hide');
@@ -378,9 +437,10 @@ const cleanM=t=>t.replace(/[『』]/g,'').replace(/〈[CU]〉/g,'').replace(/\s+
 const noMean=c=>!c.d&&!c.s.some(x=>x.m);
 async function dictFind(c){
   const w=c.k,l=/^[a-z]/.test(w)?w[0]:'_',D=await dictLoad(l);if(!D)return null;
-  for(const x of cands(w)){if(D[x]){const ms=D[x].split(' / ').map(cleanM).filter(Boolean).slice(0,5);if(ms.length)return ms}}
+  for(const x of cands(w)){if(D[x]){const ms=D[x].split(' / ').map(cleanM).filter(Boolean).slice(0,5);if(ms.length){ms.form=x;return ms}}}
   return undefined;
 }
+function dictApply0(){}
 function dictApply(c,ms){ms.forEach(m=>{if(!c.s.some(x=>x.m===m))c.s.push({p:'',m,x:[],a:1})});dirty(c)}
 async function fillAll(){
   const ts=live().filter(noMean);if(!ts.length){$('#fdm').textContent='意味が空の語は、ありません。';return}
@@ -403,6 +463,128 @@ const TSV=TPL.map(r=>r.join('\t')).join('\n'),qq=s=>'"'+String(s??'').replace(/"
 $('#tc').onclick=async()=>{try{await navigator.clipboard.writeText(TSV);say('テンプレートをコピーしました。表計算ソフトやメモに貼り付けて、書き足します')}catch(e){$('#csv').value=TSV;anal();say('コピーできなかったので、入力欄に入れました。選択してコピーしてください')}};
 $('#td').onclick=()=>{try{dlf('単語帳テンプレート.csv','\uFEFF'+TPL.map(r=>r.map(qq).join(',')).join('\r\n'))}catch(e){say('ダウンロードできませんでした')}};
 $('#ts').onclick=()=>{$('#csv').value=TSV;anal()};
+const bsOf=c=>c.q?(c.bs||[]):c.r.map(x=>x.b),gOf=c=>c.g||[];
+const inScope=c=>{const s=cfg.sc||{};if(c.q&&s.sn===false)return false;if(s.bk&&s.bk.length&&!bsOf(c).some(b=>s.bk.includes(b)))return false;if(s.tg&&s.tg.length&&!gOf(c).some(g=>s.tg.includes(g)))return false;return true};
+const allTags=()=>[...new Set([...live(),...sents()].flatMap(gOf))];
+function renderScope(){
+  const s=cfg.sc||(cfg.sc={bk:[],tg:[],sn:true});s.bk=s.bk||[];s.tg=s.tg||[];
+  const bs=[...new Set([...books(),...sents().flatMap(c=>c.bs||[])])],tg=allTags();
+  const flip=(arr,v)=>{const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1);meta();renderScope();build();show()};
+  $('#scbk').replaceChildren(...(bs.length?bs.map(b=>el('button',{className:'chip'+(s.bk.includes(b)?' on':''),textContent:b,onclick:()=>flip(s.bk,b)})):[el('span',{className:'mut',textContent:'単語帳がありません'})]));
+  $('#sctg').replaceChildren(...(tg.length?tg.map(g=>el('button',{className:'chip'+(s.tg.includes(g)?' on':''),textContent:'#'+g,onclick:()=>flip(s.tg,g)})):[el('span',{className:'mut',textContent:'タグがありません'})]));
+  $('#scs').checked=s.sn!==false;
+  $('#scb').textContent='範囲: '+((s.bk.length||s.tg.length)?[...s.bk,...s.tg.map(g=>'#'+g)].join('、'):'すべて')+(s.sn===false?'(例文カードなし)':'');
+}
+$('#scb').onclick=()=>{renderScope();$('#scp').classList.toggle('hide')};
+$('#scs').onchange=e=>{cfg.sc.sn=e.target.checked;meta();renderScope();build();show()};
+
+const emptyC=o=>fromC(F.createEmptyCard(new Date()),o);
+function newSent(e,j,bs,g,w,mx){
+  const k='s:'+nk(e);let c=idx.get(k),isNew=false,ch=false;
+  if(!c){c=emptyC({k,q:1,e,j:j||'',t:'',bs:[],g:[],w:[],o:mx()});cards.push(c);idx.set(k,c);isNew=true;ch=true}
+  else if(c.d){c.d=0;emptyC(c);c.e=e;c.j=j||c.j||'';c.o=mx();isNew=true;ch=true}
+  else if(!c.j&&j){c.j=j;ch=true}
+  const un=(a,b)=>[...new Set([...(a||[]),...b])];
+  const nb=un(c.bs,bs),ng=un(c.g,g),nw=un(c.w,w);
+  if(nb.length!==(c.bs||[]).length||ng.length!==(c.g||[]).length||nw.length!==(c.w||[]).length){c.bs=nb;c.g=ng;c.w=nw;ch=true}
+  if(ch)dirty(c);return{c,isNew};
+}
+function makeSents(){
+  let m=cards.reduce((a,c)=>Math.max(a,c.o||0),0);const mx=()=>++m,keys=[];let nw=0,nj=0;
+  live().forEach(w=>w.s.forEach(s=>s.x.forEach(x=>{const e=(x.e||'').trim();if(!e)return;
+    const r=newSent(e,(x.j||'').trim(),w.r.map(y=>y.b),w.g||[],[w.k],mx);if(r.isNew){nw++;keys.push(r.c.k);if(!r.c.j)nj++}})));
+  if(nw)cards.sort((a,b)=>(a.o||0)-(b.o||0));
+  return{nw,nj,keys};
+}
+$('#fs').onclick=()=>{const r=makeSents();$('#fsm').textContent=r.nw?'例文カードを '+r.nw+' 枚作りました(訳が空: '+r.nj+' 枚)。':'新しく作る例文カードは、ありませんでした。';build();show()};
+
+// ---- 長文・全訳 ----
+const AB=/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|Fig|No|cf|al|Inc|Co)\./g;
+const splitS=t=>{const x=t.replace(/\s+/g,' ').trim().replace(AB,'$1\u0001').replace(/\b(e\.g|i\.e)\./gi,m=>m.replace(/\./g,'\u0001'));return (x.match(/[^.!?]+(?:[.!?]+["”’)]*\s*|$)/g)||[]).map(z=>z.replace(/\u0001/g,'.').trim()).filter(Boolean)};
+const jaS=t=>(t.replace(/\s+/g,' ').trim().match(/[^。]+。?/g)||[]).map(z=>z.trim()).filter(Boolean);
+const WR=/[A-Za-z][A-Za-z'’-]*/g;
+const findW=w=>{for(const x of cands(nk(w))){const c=idx.get(x);if(c&&!c.d&&!c.q&&!c.pa)return c}return null};
+const fmtT=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+let curP=null,pss=[],pjs=[],pAl=false,chk=null,pT={t0:0,iv:null},wpop=null;
+const pview=v=>{['#pl','#pf2','#pr'].forEach(x=>$(x).classList.toggle('hide',x!==v))};
+function renderPL(){
+  pview('#pl');
+  const a=pass().sort((x,y)=>(y.o||0)-(x.o||0));
+  $('#pls').replaceChildren(...(a.length?a.map(p=>{const d=el('div',{className:'row',onclick:()=>openP(p)},[el('span',{textContent:p.title||'(無題)'}),el('span',{className:'mm',textContent:(p.text||'').split(/\s+/).length+' 語'}),el('span',{className:'rf',textContent:(p.at||[]).length+'回'})]);return d}):[el('p',{className:'mut',textContent:'長文は、まだありません。'})]));
+}
+$('#pn').onclick=()=>{curP=null;$('#pti').value='';$('#ptx').value='';$('#pja').value='';pview('#pf2')};
+$('#pcx2').onclick=()=>curP?openP(curP):renderPL();
+$('#psv').onclick=()=>{
+  const text=$('#ptx').value.trim();if(!text){say('英文を入力してください');return}
+  if(curP){curP.title=$('#pti').value.trim();curP.text=text;curP.ja=$('#pja').value.trim();dirty(curP)}
+  else{const mx=cards.reduce((a,c)=>Math.max(a,c.o||0),0)+1;curP={k:'p:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),pa:1,title:$('#pti').value.trim(),text,ja:$('#pja').value.trim(),at:[],o:mx};cards.push(curP);idx.set(curP.k,curP);dirty(curP)}
+  openP(curP);
+};
+$('#pbk').onclick=()=>{clearInterval(pT.iv);renderPL()};
+$('#ped').onclick=()=>{$('#pti').value=curP.title||'';$('#ptx').value=curP.text;$('#pja').value=curP.ja||'';pview('#pf2')};
+$('#pdl').onclick=()=>{curP.d=1;dirty(curP);renderPL()};
+function cov(text){const ws=(text.match(WR)||[]).map(nk),u=[...new Set(ws)],rg=u.filter(w=>findW(w)),m=rg.filter(w=>mas(findW(w)));return{tot:ws.length,u:u.length,r:rg.length,m:m.length}}
+function openP(p){
+  curP=p;chk=null;clearInterval(pT.iv);pT.t0=0;$('#pst').disabled=false;$('#ptk').textContent='00:00';$('#pwd').classList.add('hide');$('#pck').replaceChildren();$('#pcx').classList.add('hide');
+  pview('#pr');$('#ptt').textContent=p.title||'(無題)';$('#pmy').value='';
+  pss=splitS(p.text);pjs=p.ja?jaS(p.ja):[];pAl=pjs.length>0&&pjs.length===pss.length;
+  const c=cov(p.text),pc=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+  $('#pcv').textContent='語の種類 '+c.u+'。登録済み '+c.r+'('+pc(c.r,c.u)+')、習得 '+c.m+'('+pc(c.m,c.u)+')。';
+  renderPT();renderHist();
+}
+function renderPT(){
+  $('#ptx2').replaceChildren(...pss.map((s,i)=>{
+    const para=el('p',{},[el('span',{className:'pn',textContent:String(i+1)})]);let last=0;
+    s.replace(WR,(w,off)=>{if(off>last)para.append(s.slice(last,off));const c=findW(w),sp=el('span',{className:'pw',textContent:w,onclick:()=>wordPop(w,i)});if(c)sp.dataset.s=mas(c)?'m':'1';para.append(sp);last=off+w.length;return w});
+    if(last<s.length)para.append(s.slice(last));return para}));
+}
+async function wordPop(w,si){
+  const k=nk(w),c=findW(w);wpop={w,si};$('#pwd').classList.remove('hide');$('#pwt').textContent=w+(c&&c.k!==k?'  → '+c.h:'');
+  let ms=c?c.s.map(s=>s.m).filter(Boolean):[],form=c?c.k:k;
+  if(!ms.length){$('#pwm').textContent='辞書を引いています…';const r=await dictFind({k});if(r){ms=r;form=r.form||k}}
+  wpop.form=form;wpop.ms=ms;wpop.c=c;
+  $('#pwm').textContent=(c?(mas(c)?'習得済み。':'登録済み('+LAB[c.state]+')。'):'未登録。')+(ms.length?' '+ms.join(' / '):'(辞書に見つかりませんでした)');
+  $('#pwb').textContent=c?'この文を例文に追加':'登録する(この文を例文に)';
+}
+$('#pwk').onclick=()=>{if(wpop)speak(wpop.w)};
+$('#pwc').onclick=()=>$('#pwd').classList.add('hide');
+$('#pwb').onclick=()=>{
+  if(!wpop)return;const sent=pss[wpop.si],j=pAl?pjs[wpop.si]:'';let c=wpop.c;
+  if(c){const s0=c.s[0]||(c.s.push({p:'',m:'',x:[]}),c.s[0]);if(!s0.x.some(x=>x.e===sent))s0.x.push({e:sent,j});dirty(c)}
+  else{const mx=cards.reduce((a,x)=>Math.max(a,x.o||0),0)+1,key=wpop.form;let o=idx.get(key);
+    if(o&&o.d){o.d=0;emptyC(o);o.s=[];o.r=[];o.o=mx}else if(!o){o=emptyC({k:key,h:key,s:[],t:'',r:[],g:['長文'],o:mx});cards.push(o);idx.set(key,o)}
+    wpop.ms.forEach(m=>{if(!o.s.some(x=>x.m===m))o.s.push({p:'',m,x:[],a:1})});
+    const s0=o.s[0]||(o.s.push({p:'',m:'',x:[]}),o.s[0]);if(!s0.x.some(x=>x.e===sent))s0.x.push({e:sent,j});
+    o.g=[...new Set([...(o.g||[]),'長文'])];dirty(o)}
+  say(wpop.form+' を登録しました');$('#pwd').classList.add('hide');renderPT();build();show();
+};
+$('#pst').onclick=()=>{clearInterval(pT.iv);pT.t0=Date.now();const lim=(parseFloat($('#ptm').value)||0)*60;pT.iv=setInterval(()=>{const sec=Math.floor((Date.now()-pT.t0)/1000);$('#ptk').textContent=fmtT(sec)+(lim&&sec>lim?'(時間超過)':'')},500);$('#pst').disabled=true};
+$('#pen').onclick=()=>{clearInterval(pT.iv);showCheck(pT.t0?Math.floor((Date.now()-pT.t0)/1000):0)};
+function showCheck(sec){
+  chk={sec,m:pss.map(()=>0),y:pss.map(()=>'')};
+  const rows=pss.map((s,i)=>{const bt=[1,2,3].map(v=>{const b=el('button',{className:'ghost',textContent:['○','△','×'][v-1],onclick:()=>{chk.m[i]=v;bt.forEach((x,j)=>x.classList.toggle('on',j===v-1))}});return b});
+    return el('div',{className:'ck'},[el('p',{className:'mut',textContent:(i+1)+'. '+s}),...(pAl?[el('p',{className:'ja',textContent:pjs[i]})]:[]),
+      el('div',{className:'mk'},[...bt,el('select',{onchange:e=>{chk.y[i]=e.target.value}},['','語彙','構文','文脈'].map(v=>el('option',{value:v,textContent:v||'原因'}))),el('button',{className:'ghost',textContent:'例文カードに',onclick:()=>addSentCard(i)})])])});
+  $('#pck').replaceChildren(el('h2',{textContent:'確認(かかった時間 '+fmtT(sec)+')'}),...(curP.ja&&!pAl?[el('p',{className:'ja',style:'color:var(--red);font-weight:700',textContent:curP.ja})]:[]),el('p',{className:'mut',textContent:'文ごとに、○(訳せた)△(あやふや)×(訳せなかった)と、原因を選びます。'+(curP.ja?'':'(模範訳は未登録です)')}),...rows,
+    el('div',{className:'btns'},[el('button',{className:'cta sm',textContent:'この結果を保存',onclick:saveAttempt})]));
+  $('#pck').scrollIntoView&&$('#pck').scrollIntoView({behavior:'smooth'});
+}
+function saveAttempt(){
+  if(!chk)return;curP.at=[...(curP.at||[]),{t:Date.now(),sec:chk.sec,w:(curP.text.match(WR)||[]).length,m:chk.m,y:chk.y,my:$('#pmy').value.trim()}];dirty(curP);renderHist();say('結果を保存しました');
+}
+function renderHist(){
+  const a=(curP.at||[]).slice().reverse();
+  $('#phs').replaceChildren(...(a.length?[el('h2',{textContent:'これまでの記録'}),...a.map(x=>{const n=v=>x.m.filter(y=>y===v).length,yy=v=>x.y.filter((y,i)=>y===v&&x.m[i]>1).length,d=new Date(x.t);
+    return el('p',{className:'mut',style:'margin:4px 0',textContent:(d.getMonth()+1)+'/'+d.getDate()+'  '+fmtT(x.sec)+'  ○'+n(1)+' △'+n(2)+' ×'+n(3)+'(語彙'+yy('語彙')+' 構文'+yy('構文')+' 文脈'+yy('文脈')+')'})})]:[]));
+}
+function addSentCard(i){
+  const m0=cards.reduce((a,c)=>Math.max(a,c.o||0),0);let m=m0;const r=newSent(pss[i],pAl?pjs[i]:'',['長文'],['長文'],[],()=>++m);
+  say(r.isNew?'例文カードにしました':'この文は、すでに例文カードにあります');build();show();
+}
+const aiText=()=>{const bad=chk?chk.m.map((v,i)=>v>1?i+1:0).filter(Boolean):[];
+  return '【原文】\n'+curP.text.trim()+'\n\n【私の全訳】\n'+($('#pmy').value.trim()||'(ここに、自分の訳を貼り付けてください)')+'\n\n'+(bad.length?'私が自信のなかった文: '+bad.join('、')+'\n\n':'')+'次の順に答えてください。\n1. 誤訳・不自然な箇所の指摘(箇所を引用)\n2. 各箇所の原因を「語彙/構文/文脈」で分類\n3. 正しい構文の取り方の説明\n4. 模範訳は最後に出す'};
+$('#pcp').onclick=async()=>{const t=aiText();try{await navigator.clipboard.writeText(t);say('添削用の文章をコピーしました。Claudeなどに貼り付けてください')}catch(e){$('#pcx').classList.remove('hide');$('#pcx').value=t;$('#pcx').select();say('コピーできなかったので、下の欄に出しました。選択してコピーしてください')}};
+
 function refreshBooks(){
   $('#bl').replaceChildren(...books().map(b=>el('option',{value:b})));
   $('#bs').replaceChildren(...books().map(b=>el('span',{className:'chip',textContent:b+' '+live().filter(c=>c.r.some(x=>x.b===b)).length+'語'})));
@@ -440,7 +622,7 @@ function guess(rows,nc){
   take('p',x=>x.pos>.7&&x.len<=4?x.pos:0);take('m',x=>x.jp>.5&&x.len<30?x.jp:0);take('j',x=>x.jp>.5?x.jp:0);
   return map;
 }
-function runImport(rows,map,b,auto,start,dry){
+function runImport(rows,map,b,auto,start,dry,tg){
   const ci={};['n','h','p','m','e','j'].forEach(k=>ci[k]=map.indexOf(k));
   const st={nw:0,mg:0,sn:0,ex:0,ok:0,sk:[]},sim=new Map(),created=new Set(),prev={},touched=new Set();
   let mx=cards.reduce((a,c)=>Math.max(a,c.o||0),0),seq=start;
@@ -450,7 +632,7 @@ function runImport(rows,map,b,auto,start,dry){
       sim.set(key,w);return w}
     let c=idx.get(key);
     if(!c){c=fromC(F.createEmptyCard(new Date()),{k:key,h,s:[],t:'',r:[],o:++mx});cards.push(c);idx.set(key,c);created.add(key);st.nw++}
-    else{if(!created.has(key)&&!(key in prev))prev[key]={s:JSON.parse(JSON.stringify(c.s)),r:JSON.parse(JSON.stringify(c.r)),d:c.d||0};
+    else{if(!created.has(key)&&!(key in prev))prev[key]={s:JSON.parse(JSON.stringify(c.s)),r:JSON.parse(JSON.stringify(c.r)),d:c.d||0,g:JSON.parse(JSON.stringify(c.g||[]))};
       if(c.d){c.d=0;c.s=[];c.r=[];fromC(F.createEmptyCard(new Date()),c);c.o=++mx;created.add(key);st.nw++}else st.mg++}
     touched.add(c);return c;
   };
@@ -463,7 +645,7 @@ function runImport(rows,map,b,auto,start,dry){
     if(m||e){let s=t.s.find(x=>x.m===m&&x.p===ps);if(!s){s={p:ps,m,x:[]};t.s.push(s);st.sn++}if(e&&!s.x.some(y=>y.e===e)){s.x.push({e,j});st.ex++}}
     st.ok++;
   });
-  if(!dry){touched.forEach(c=>dirty(c));undoData={created:[...created],prev}}
+  if(!dry){touched.forEach(c=>{if(tg&&tg.length)c.g=[...new Set([...(c.g||[]),...tg])];dirty(c)});undoData={created:[...created],prev,sc:[]}}
   return st;
 }
 function plan(){
@@ -490,15 +672,17 @@ $('#fi').onchange=async e=>{
 };
 $('#imp').onclick=()=>{
   const b=$('#bn').value.trim();if(!b||!imp.rows.length)return;
-  const st=runImport(imp.rows,imp.map,b,$('#an').checked,parseInt($('#ns').value,10)||1,false);
+  const tg=$('#tg').value.split(/[,、]/).map(x=>x.trim()).filter(Boolean),st=runImport(imp.rows,imp.map,b,$('#an').checked,parseInt($('#ns').value,10)||1,false,tg);
+  let sm='';if($('#as').checked){const r=makeSents();if(undoData)undoData.sc=r.keys;sm='、例文カード '+r.nw+' 枚'}
   cards.sort((a,b2)=>(a.o||0)-(b2.o||0));build();show();refreshBooks();
-  say('新規 '+st.nw+' 語、既存の語にまとめた行 '+st.mg+'、追加した語義 '+st.sn+'、追加した例文 '+st.ex+(st.skn?'、読み飛ばし '+st.skn+' 行':''));
+  say('新規 '+st.nw+' 語、既存の語にまとめた行 '+st.mg+'、追加した語義 '+st.sn+'、追加した例文 '+st.ex+sm+(st.skn?'、読み飛ばし '+st.skn+' 行':''));
   $('#csv').value='';imp={rows:[],map:[],txt:''};plan();$('#uni').classList.remove('hide');
 };
 $('#uni').onclick=()=>{
   if(!undoData)return;
   undoData.created.forEach(k=>{const c=idx.get(k);if(c){c.d=1;dirty(c)}});
-  Object.entries(undoData.prev).forEach(([k,p])=>{const c=idx.get(k);if(c){c.s=p.s;c.r=p.r;c.d=p.d;dirty(c)}});
+  (undoData.sc||[]).forEach(k=>{const c=idx.get(k);if(c){c.d=1;dirty(c)}});
+  Object.entries(undoData.prev).forEach(([k,p])=>{const c=idx.get(k);if(c){c.s=p.s;c.r=p.r;c.d=p.d;c.g=p.g;dirty(c)}});
   undoData=null;$('#uni').classList.add('hide');build();show();refreshBooks();say('直前の取り込みを元に戻しました');
 };
 $('#exp').onclick=()=>{
@@ -508,7 +692,7 @@ $('#exp').onclick=()=>{
 };
 
 function streak(){let k=0;const d=new Date();for(let i=0;i<400;i++){const o=log.days[key(d)];if(o&&o.n+o.r>0)k++;else if(i>0)break;d.setDate(d.getDate()-1)}return k}
-function ui(){$('#ad').checked=!!cfg.ad;$('#vl').value=cfg.vl;$('#vr').value=cfg.vr;$('#np').value=cfg.np;$('#rt2').value=cfg.rt;$('#wt').value=cfg.wait;$('#brk').value=cfg.brk;$('#exd').value=cfg.exam;$('#au').checked=!!cfg.auto}
+function ui(){$('#nsc').value=cfg.ns??10;$('#ad').checked=!!cfg.ad;$('#vl').value=cfg.vl;$('#vr').value=cfg.vr;$('#np').value=cfg.np;$('#rt2').value=cfg.rt;$('#wt').value=cfg.wait;$('#brk').value=cfg.brk;$('#exd').value=cfg.exam;$('#au').checked=!!cfg.auto}
 function pace(n){
   const dl=Math.ceil((new Date(cfg.exam+'T00:00:00')-new Date())/864e5);
   $('#pace').textContent=dl>0?'試験まで '+dl+' 日。習得(間隔21日以上)には時間がかかるため、新規の導入は試験の約30日前までに終えるのが目安です。未判定 '+n+' 語 ÷ 残り '+Math.max(1,dl-30)+' 日 ≒ 1日 '+Math.ceil(n/Math.max(1,dl-30))+' 語。':'試験日を設定すると、必要なペースを表示します。';
@@ -516,7 +700,7 @@ function pace(n){
 function stats(){
   let n=0,l=0,r=0,m=0,k=0;
   for(const c of live()){if(c.state===0)n++;else if(c.state===2){r++;if(mas(c))m++}else l++;if(c.lapses>=5)k++}
-  const t=live().length,v=[['全語',t],['未判定',n],['学習中',l],['復習中',r],['習得(21日以上)',m],['苦手',k],['習得率',t?Math.round(m/t*100)+'%':'-'],['今日の学習',T().n+T().r],['連続学習日数',streak()],['単語帳',books().length+'冊']];
+  const t=live().length,v=[['全語',t],['未判定',n],['学習中',l],['復習中',r],['習得(21日以上)',m],['苦手',k],['習得率',t?Math.round(m/t*100)+'%':'-'],['今日の学習',T().n+(T().sn||0)+T().r],['連続学習日数',streak()],['単語帳',books().length+'冊'],['例文カード',sents().length+'枚'],['長文',pass().length+'本']];
   $('#st').replaceChildren(...v.map(([a,b])=>el('div',{},[el('span',{className:'mut',textContent:a}),el('b',{textContent:b})])));
   pace(n);
   const bs=books(),hb=$('#hb'),cur=hb.value;
@@ -534,6 +718,7 @@ $('#wt').onchange=e=>{cfg.wait=Math.min(10,Math.max(0,parseInt(e.target.value,10
 $('#brk').onchange=e=>{cfg.brk=Math.min(60,Math.max(5,parseInt(e.target.value,10)||20));meta()};
 $('#exd').onchange=e=>{cfg.exam=e.target.value||cfg.exam;meta();stats()};
 $('#au').onchange=e=>{cfg.auto=e.target.checked;meta()};
+$('#nsc').onchange=e=>{cfg.ns=Math.max(0,parseInt(e.target.value,10)||0);meta();build();show()};
 $('#ad').onchange=e=>{cfg.ad=e.target.checked;meta()};
 $('#vl').onchange=e=>{cfg.vl=e.target.value;meta()};
 $('#vr').onchange=e=>{cfg.vr=Math.min(1.5,Math.max(0.5,parseFloat(e.target.value)||0.9));meta()};
@@ -547,14 +732,14 @@ $('#rs').onchange=async e=>{
 };
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
-  ['s','w','r','i','p'].forEach(id=>$('#'+id).classList.toggle('hide',id!==b.dataset.t));
-  if(b.dataset.t==='p')stats();if(b.dataset.t==='w')list();if(b.dataset.t==='r')refreshBooks();if(b.dataset.t==='s'){build();show()}
+  ['s','w','v','r','i','p'].forEach(id=>$('#'+id).classList.toggle('hide',id!==b.dataset.t));
+  if(b.dataset.t==='p')stats();if(b.dataset.t==='w')list();if(b.dataset.t==='r')refreshBooks();if(b.dataset.t==='v')renderPL();if(b.dataset.t==='s'){renderScope();build();show()}
 });
 
 mkSch();ui();$('#cr').value=cn.repo;$('#ck').value=cn.key;$('#ce').value=cn.exp||'';
 cards.sort((a,b)=>(a.o||0)-(b.o||0));refreshBooks();
 say(live().length?'':'「登録」で、単語帳の名前を入れて、見出し語を取り込んでください');
-$('#s').classList.remove('hide');build();show();st();sync();
+renderScope();$('#s').classList.remove('hide');build();show();st();sync();
 if(cn.key&&cn.exp&&left()<=14)say(left()<0?'同期トークンの期限が切れています。設定で新しいトークンに入れ替えてください。':'同期トークンの期限まであと'+left()+'日です。設定で新しいトークンに入れ替えてください。');
 addEventListener('online',sync);
 </script></body></html>
