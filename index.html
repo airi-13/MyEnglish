@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>単語帳トレーナー</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#2563eb">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -125,7 +125,7 @@ button.chip{border:0;cursor:pointer;min-height:32px;padding:0 12px;font-size:.8r
 </div></article>
 <div class="dock"><button id="un" class="ghost">取り消し</button>
 <button id="show" class="cta">答えを見る</button>
-<div class="rt hide" id="rt"></div><p class="hint hide" id="hint">思い出せたかを正直に評価すると、復習間隔の精度が上がります</p></div>
+<div class="rt hide" id="rt"></div><button id="more2" class="ghost wide hide">さらに新規を追加する(語10・例文5)</button><p class="hint hide" id="hint">思い出せたかを正直に評価すると、復習間隔の精度が上がります</p></div>
 </section>
 
 <section id="w" class="hide">
@@ -227,9 +227,9 @@ const F=window.FSRS,$=s=>document.querySelector(s),LAB=['未判定','学習中',
 const LS=localStorage,ld=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}},sl=(k,v)=>{try{LS.setItem(k,JSON.stringify(v))}catch(e){say('端末への保存に失敗しました')}};
 const nk=h=>String(h).trim().toLowerCase().replace(/\s+/g,' ');
 const mig=c=>{if(c.k)return c;const o=Object.assign({},c,{k:nk(c.h),s:c.m?[{p:'',m:c.m,x:[]}]:[],t:c.e||'',r:c.n?[{b:'旧データ',n:c.n}]:[],o:c.n||0});delete o.n;delete o.m;delete o.e;return o};
-let cards=ld('vt.cards',[]).map(mig),idx=new Map(),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20,vl:'en-US',vr:0.9,ad:true,sc:{bk:[],tg:[],sn:true},ns:10},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),
+let cards=[],idx=new Map(),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20,vl:'en-US',vr:0.9,ad:true,sc:{bk:[],tg:[],sn:true},ns:10},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),
 cn=Object.assign({repo:'airi-13/MyEnglishRecord',br:'data',key:''},ld('vt.conn',{})),dset=new Set(ld('vt.dirty',[]).filter(x=>typeof x==='string')),mu=ld('vt.mu',0),
-syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50,shaMap=ld('vt.sha',{}),ru=ld('vt.ru',0),brOk=false,tmr=null,ses0=Date.now(),brkOn=false,hid=0,wk=null;
+syncing=false,sch,queue=[],last=null,tm={},sel=null,lim=50,PACE=1100,lastW=0,shaMap=ld('vt.sha',{}),ru=ld('vt.ru',0),brOk=false,tmr=null,ses0=Date.now(),brkOn=false,hid=0,wk=null;
 const reidx=()=>{idx=new Map(cards.map(c=>[c.k,c]))};reidx();
 const BK=64,pad=k=>String(k).padStart(2,'0'),hs=k=>{let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%BK},bk=c=>hs(c.k);
 const mas=c=>c.state===2&&c.scheduled_days>=21;
@@ -245,9 +245,21 @@ const el=(t,o={},ch=[])=>{const e=document.createElement(t);Object.assign(e,o);e
 const live=()=>cards.filter(c=>!c.d&&!c.q&&!c.pa),sents=()=>cards.filter(c=>!c.d&&c.q),pass=()=>cards.filter(c=>!c.d&&c.pa);
 const books=()=>[...new Set(live().flatMap(c=>c.r.map(x=>x.b)))];
 const mt=c=>c.s.map(s=>s.m).filter(Boolean).join(' / ');
-const cache=()=>{sl('vt.cards',cards);sl('vt.cfg',cfg);sl('vt.log',log);sl('vt.dirty',[...dset])};
+const IDB={db:null,ok:false,
+  open(){return new Promise(res=>{try{if(!window.indexedDB)return res(false);const r=indexedDB.open('vt',1);r.onupgradeneeded=()=>{r.result.createObjectStore('cards',{keyPath:'k'})};r.onsuccess=()=>{IDB.db=r.result;IDB.ok=true;res(true)};r.onerror=()=>res(false);r.onblocked=()=>res(false)}catch(e){res(false)}})},
+  all(){return new Promise(res=>{try{const q=IDB.db.transaction('cards').objectStore('cards').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}catch(e){res([])}})},
+  put(list){return new Promise(res=>{try{const t=IDB.db.transaction('cards','readwrite'),o=t.objectStore('cards');list.forEach(c=>o.put(c));t.oncomplete=()=>res(true);t.onerror=()=>res(false);t.onabort=()=>res(false)}catch(e){res(false)}})}
+};
+const cdirty=new Set();
+async function flushCards(){
+  if(!cdirty.size)return;
+  const keys=[...cdirty];cdirty.clear();
+  if(IDB.ok){const ok=await IDB.put(keys.map(k=>idx.get(k)).filter(Boolean));if(!ok){keys.forEach(k=>cdirty.add(k));say('端末への保存に失敗しました。端末の空き容量を確認してください')}}
+  else sl('vt.cards',cards);
+}
+const cache=()=>{flushCards();sl('vt.cfg',cfg);sl('vt.log',log);sl('vt.dirty',[...dset])};
 const meta=()=>{mu=Date.now();sl('vt.mu',mu);later('c',cache,300);later('sync',sync,15000)};
-const dirty=c=>{c.u=Date.now();dset.add(c.k);later('c',cache,300);later('sync',sync,15000)};
+const dirty=c=>{c.u=Date.now();dset.add(c.k);cdirty.add(c.k);later('c',cache,300);later('sync',sync,15000)};
 function svLog(){const ks=Object.keys(log.days).sort();while(ks.length>60)delete log.days[ks.shift()];meta()}
 const left=()=>cn.exp?Math.floor((new Date(cn.exp+'T23:59:59')-new Date())/864e5):99;
 const st=t=>{const w=cn.key&&left()<=14?(left()<0?'・トークン期限切れ':'・期限まであと'+left()+'日'):'';$('#sst').textContent=t||(!cn.key?'この端末のみ':(dset.size?'同期待ち '+dset.size+' 件':'同期済み')+w);$('#sst').dataset.s=t?'busy':!cn.key?'off':(dset.size||w)?'wait':'ok'};
@@ -259,7 +271,9 @@ async function gh(p,{m='GET',b,raw}={}){
   const r=await fetch('https://api.github.com/repos/'+cn.repo+p,{method:m,cache:'no-store',body:b?JSON.stringify(b):undefined,
     headers:Object.assign({Authorization:'Bearer '+cn.key,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},b?{'Content-Type':'application/json'}:{})});
   if(r.status===404)return null;
-  if(!r.ok){throw new Error(r.status===401?'トークンが無効か、期限切れです':r.status===403?'権限がありません':(r.status===409||r.status===422)?'conflict':'通信エラー('+r.status+')')}
+  if(!r.ok){
+    if(r.status===429||r.status===403){const tx=await r.text().catch(()=>''),ra=+((r.headers&&r.headers.get&&r.headers.get('retry-after'))||0);if(r.status===429||ra||/rate limit/i.test(tx)){const e=new Error('rate');e.wait=ra||60;throw e}}
+    throw new Error(r.status===401?'トークンが無効か、期限切れです':r.status===403?'権限がありません':(r.status===409||r.status===422)?'conflict':'通信エラー('+r.status+')')}
   return raw?r.text():r.json();
 }
 async function ensureBranch(){
@@ -270,10 +284,11 @@ async function ensureBranch(){
 function mergeCards(arr,k){
   const rn=new Set();
   arr.forEach(d=>{d=mig(d);rn.add(d.k);const l=idx.get(d.k);
-    if(!l)cards.push(d);else if((d.u||0)>(l.u||0)){Object.assign(l,d);dset.delete(d.k)}else if((l.u||0)>(d.u||0))dset.add(d.k)});
+    if(!l){cards.push(d);cdirty.add(d.k)}else if((d.u||0)>(l.u||0)){Object.assign(l,d);dset.delete(d.k);cdirty.add(d.k)}else if((l.u||0)>(d.u||0))dset.add(d.k)});
   reidx();cards.forEach(c=>{if(bk(c)===k&&!rn.has(c.k))dset.add(c.k)});
 }
 async function put(path,obj){
+  {const w=PACE-(Date.now()-lastW);if(w>0)await new Promise(r=>setTimeout(r,w));lastW=Date.now()}
   const body={message:'sync '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64(JSON.stringify(obj)),branch:cn.br};
   if(shaMap[path])body.sha=shaMap[path];
   try{const r=await gh('/contents/'+path,{m:'PUT',b:body});shaMap[path]=r.content.sha;sl('vt.sha',shaMap)}
@@ -297,11 +312,13 @@ async function sync(){
       if(m.u>mu){if(m.cfg)Object.assign(cfg,m.cfg);if(m.log&&m.log.days)Object.entries(m.log.days).forEach(([k,v])=>{const o=log.days[k];if(!o||v.n+v.r>o.n+o.r)log.days[k]=v});mu=m.u;sl('vt.mu',mu);mkSch();ui()}
     }
     const ver=new Map(cards.filter(c=>dset.has(c.k)).map(c=>[c.k,c.u]));
-    for(const k of new Set(cards.filter(c=>dset.has(c.k)).map(bk)))await put('vocab/w'+pad(k)+'.json',{cards:cards.filter(c=>bk(c)===k)});
+    const bks=[...new Set(cards.filter(c=>dset.has(c.k)).map(bk))];let pn=0;
+    for(const k of bks){st('同期中… '+(++pn)+' / '+bks.length);await put('vocab/w'+pad(k)+'.json',{cards:cards.filter(c=>bk(c)===k)})}
     if(mu>ru){await put('vocab/meta.json',{cfg,log,u:mu});ru=mu;sl('vt.ru',ru)}
     cards.forEach(c=>{if(ver.get(c.k)===c.u)dset.delete(c.k)});
     cache();st();if(!last&&!queue.length){build();show()}
-  }catch(e){st('同期できません('+(e.message||'通信エラー')+')・待機 '+dset.size+' 件')}
+    if(dset.size)later('sync',sync,5000);
+  }catch(e){if(e.message==='rate'){st('GitHubの制限のため、'+e.wait+'秒後にもう一度同期します');later('sync',sync,e.wait*1000)}else st('同期できません('+(e.message||'通信エラー')+')・待機 '+dset.size+' 件')}
   syncing=false;
 }
 $('#cs').onclick=()=>{cn={repo:$('#cr').value.trim(),br:'data',key:$('#ck').value.trim(),exp:$('#ce').value};brOk=false;sl('vt.conn',cn);sync()};
@@ -311,7 +328,7 @@ const mix=(a,b)=>{const o=[];let i=0,j=0;while(i<a.length||j<b.length){if(j<b.le
 function build(){
   const now=new Date(),od=(a,b)=>(a.o||0)-(b.o||0);
   const d=shuf([...live(),...sents()].filter(c=>c.state!==0&&new Date(c.due)<=now&&inScope(c)));
-  const nw=mix(live().filter(c=>c.state===0&&inScope(c)).sort(od).slice(0,Math.max(0,cfg.np-T().n)),sents().filter(c=>c.state===0&&inScope(c)).sort(od).slice(0,Math.max(0,(cfg.ns??10)-(T().sn||0))));
+  const nw=mix(live().filter(c=>c.state===0&&inScope(c)).sort(od).slice(0,Math.max(0,cfg.np+(T().x||0)-T().n)),sents().filter(c=>c.state===0&&inScope(c)).sort(od).slice(0,Math.max(0,(cfg.ns??10)+(T().xs||0)-(T().sn||0))));
   queue=mix(d,nw);
 }
 const speak=(t,more)=>{if(!('speechSynthesis' in window)||!t)return;const u=new SpeechSynthesisUtterance(t);u.lang=cfg.vl||'en-US';u.rate=+cfg.vr||0.9;
@@ -332,7 +349,8 @@ function show(){
   ['#rt','#hint'].forEach(x=>$(x).classList.add('hide'));b.classList.remove('hide');$('#un').disabled=!last;
   {const dn=T().n+(T().sn||0)+T().r;$('#pg').style.width=(dn+queue.length?Math.round(dn/(dn+queue.length)*100):0)+'%'}
   sh.classList.remove('open');bd.inert=true;
-  if(!c){b.disabled=false;b.classList.add('hide');['#bd','#sheet','#sp','#bad'].forEach(x=>$(x).classList.add('hide'));$('#no').replaceChildren();$('#hw').classList.remove('sent');$('#hw').textContent='今日の学習は完了です';$('#pgt').textContent='お疲れさまでした';return}
+  if(!c){b.disabled=false;b.classList.add('hide');['#bd','#sheet','#sp','#bad'].forEach(x=>$(x).classList.add('hide'));$('#no').replaceChildren();$('#hw').classList.remove('sent');$('#hw').textContent='今日の学習は完了です';$('#pgt').textContent='お疲れさまでした';$('#more2').classList.toggle('hide',!(live().some(x=>x.state===0&&inScope(x))||sents().some(x=>x.state===0&&inScope(x))));return}
+  $('#more2').classList.add('hide');
   ['#bd','#sheet'].forEach(x=>$(x).classList.remove('hide'));
   $('#pgt').textContent='残り '+queue.length+' 枚';
   $('#sp').classList.toggle('hide',!('speechSynthesis' in window));
@@ -375,6 +393,7 @@ $('#un').onclick=()=>{
   queue=queue.filter(x=>x!==c);queue.unshift(c);last=null;dirty(c);svLog();show();
 };
 $('#show').onclick=()=>{if(!queue[0])return;$('#sheet').classList.add('open');$('#bd').inert=false;['#rt','#hint'].forEach(x=>$(x).classList.remove('hide'));$('#show').classList.add('hide')};
+$('#more2').onclick=()=>{const t=T();t.x=(t.x||0)+10;t.xs=(t.xs||0)+5;svLog();build();show()};
 $('#sp').onclick=()=>{const c=queue[0];if(c)speak(c.q?c.e:c.h)};
 $('#ed2').onclick=()=>{const c=queue[0];if(!c)return;$('nav button[data-t="w"]').click();c.q?editS(c):edit(c)};
 [['もう一度',1],['難しい',2],['良い',3],['簡単',4]].forEach(([t,r])=>{
@@ -736,10 +755,20 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.t==='p')stats();if(b.dataset.t==='w')list();if(b.dataset.t==='r')refreshBooks();if(b.dataset.t==='v')renderPL();if(b.dataset.t==='s'){renderScope();build();show()}
 });
 
-mkSch();ui();$('#cr').value=cn.repo;$('#ck').value=cn.key;$('#ce').value=cn.exp||'';
-cards.sort((a,b)=>(a.o||0)-(b.o||0));refreshBooks();
-say(live().length?'':'「登録」で、単語帳の名前を入れて、見出し語を取り込んでください');
-renderScope();$('#s').classList.remove('hide');build();show();st();sync();
-if(cn.key&&cn.exp&&left()<=14)say(left()<0?'同期トークンの期限が切れています。設定で新しいトークンに入れ替えてください。':'同期トークンの期限まであと'+left()+'日です。設定で新しいトークンに入れ替えてください。');
-addEventListener('online',sync);
+async function boot(){
+  await IDB.open();
+  let arr=IDB.ok?await IDB.all():[];
+  const old=ld('vt.cards',null);
+  if(old&&old.length){const have=new Set(arr.map(c=>c.k));old.map(mig).forEach(c=>{if(!have.has(c.k))arr.push(c)});if(IDB.ok){await IDB.put(arr);try{LS.removeItem('vt.cards')}catch(e){}}}
+  cards=arr.map(mig);reidx();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+  mkSch();ui();$('#cr').value=cn.repo;$('#ck').value=cn.key;$('#ce').value=cn.exp||'';
+  cards.sort((a,b)=>(a.o||0)-(b.o||0));refreshBooks();
+  say(live().length?'':'「登録」で、単語帳の名前を入れて、見出し語を取り込んでください');
+  renderScope();$('#s').classList.remove('hide');build();show();st();sync();
+  if(cn.key&&cn.exp&&left()<=14)say(left()<0?'同期トークンの期限が切れています。設定で新しいトークンに入れ替えてください。':'同期トークンの期限まであと'+left()+'日です。設定で新しいトークンに入れ替えてください。');
+  addEventListener('online',sync);
+}
+boot();
 </script></body></html>
