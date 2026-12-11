@@ -145,6 +145,7 @@ button.chip{border:0;cursor:pointer;min-height:32px;padding:0 12px;font-size:.8r
 <div class="hm" id="hm"></div>
 <div class="g" id="st"></div><p class="mut" id="pace" style="margin-top:14px"></p>
 <h2>直近7日の学習数</h2><div class="bars" id="bars"></div>
+<h2>復習の記録(直近30日)</h2><div class="g" id="rvs"></div><p class="mut" id="rva" style="margin-top:10px"></p>
 </section>
 
 <section id="r" class="hide">
@@ -225,7 +226,7 @@ button.chip{border:0;cursor:pointer;min-height:32px;padding:0 12px;font-size:.8r
 <script>
 const F=window.FSRS,$=s=>document.querySelector(s),LAB=['未判定','学習中','復習中','再学習'];
 const LS=localStorage,ld=(k,d)=>{try{return JSON.parse(LS.getItem(k))??d}catch(e){return d}},sl=(k,v)=>{try{LS.setItem(k,JSON.stringify(v))}catch(e){say('端末への保存に失敗しました')}};
-const nk=h=>String(h).trim().toLowerCase().replace(/\s+/g,' ');
+const nk=h=>{const t=String(h).trim().replace(/\s+/g,' ');return /^[A-Z]{2,}$/.test(t)?t:t.toLowerCase()};
 const mig=c=>{if(c.k)return c;const o=Object.assign({},c,{k:nk(c.h),s:c.m?[{p:'',m:c.m,x:[]}]:[],t:c.e||'',r:c.n?[{b:'旧データ',n:c.n}]:[],o:c.n||0});delete o.n;delete o.m;delete o.e;return o};
 let cards=[],idx=new Map(),cfg=Object.assign({np:100,rt:0.9,wait:3,auto:false,exam:'2028-09-01',brk:20,vl:'en-US',vr:0.9,ad:true,sc:{bk:[],tg:[],sn:true},ns:10},ld('vt.cfg',{})),log=ld('vt.log',{days:{}}),
 cn=Object.assign({repo:'airi-13/MyEnglishRecord',br:'data',key:''},ld('vt.conn',{})),dset=new Set(ld('vt.dirty',[]).filter(x=>typeof x==='string')),mu=ld('vt.mu',0),
@@ -367,7 +368,7 @@ function show(){
     if(cfg.auto)speak(c.h);
     autoFill(c);
   }
-  const rec=sch.repeat(toC(c),new Date());
+  let rec;try{rec=sch.repeat(toC(c),new Date())}catch(e){emptyC(c);dirty(c);say('学習の記録が壊れていたカードを、未判定に戻しました: '+(c.h||c.e));rec=sch.repeat(toC(c),new Date())}
   [1,2,3,4].forEach(r=>{$('#rb'+r).lastChild.textContent=fmt(rec[r].card.due)});
   const bar=$('#cdbar');bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;
   let w=cfg.wait;
@@ -382,7 +383,7 @@ function rate(r){
   if(isS){if(mv&&!c.j)c.j=mv}else if(mv&&!c.s.some(x=>x.m===mv))c.s.push({p:'',m:mv,x:[]});
   c.t=$('#ex').value.trim();
   if(isNew){isS?t.sn=(t.sn||0)+1:t.n++}else t.r++;
-  fromC(sch.next(toC(c),new Date(),r).card,c);
+  const sb=c.state;fromC((()=>{try{return sch.next(toC(c),new Date(),r).card}catch(e){emptyC(c);return sch.next(toC(c),new Date(),r).card}})(),c);c.rl=(c.rl||[]).concat([[Date.now(),r,sb]]).slice(-30);
   t.m=live().filter(mas).length;last={c,snap,isNew,isS};
   queue.shift();if(new Date(c.due)-new Date()<20*60000)queue.push(c);
   dirty(c);svLog();chkBreak();show();
@@ -451,11 +452,11 @@ const cands=w=>{const a=[w],add=x=>{if(x&&x.length>1&&!a.includes(x))a.push(x)};
   if(/es$/.test(w))add(w.slice(0,-2));if(/s$/.test(w))add(w.slice(0,-1));
   if(/ed$/.test(w)){add(w.slice(0,-2));add(w.slice(0,-1));if(/(.)\1ed$/.test(w))add(w.slice(0,-3))}
   if(/ing$/.test(w)){add(w.slice(0,-3));add(w.slice(0,-3)+'e');if(/(.)\1ing$/.test(w))add(w.slice(0,-4))}
-  if(/ly$/.test(w))add(w.slice(0,-2));return a};
+  if(/ly$/.test(w))add(w.slice(0,-2));if(w!==w.toLowerCase())add(w.toLowerCase());return a};
 const cleanM=t=>t.replace(/[『』]/g,'').replace(/〈[CU]〉/g,'').replace(/\s+/g,' ').trim();
 const noMean=c=>!c.d&&!c.s.some(x=>x.m);
 async function dictFind(c){
-  const w=c.k,l=/^[a-z]/.test(w)?w[0]:'_',D=await dictLoad(l);if(!D)return null;
+  const w=c.k.toLowerCase(),l=/^[a-z]/.test(w)?w[0]:'_',D=await dictLoad(l);if(!D)return null;
   for(const x of cands(w)){if(D[x]){const ms=D[x].split(' / ').map(cleanM).filter(Boolean).slice(0,5);if(ms.length){ms.form=x;return ms}}}
   return undefined;
 }
@@ -716,7 +717,19 @@ function pace(n){
   const dl=Math.ceil((new Date(cfg.exam+'T00:00:00')-new Date())/864e5);
   $('#pace').textContent=dl>0?'試験まで '+dl+' 日。習得(間隔21日以上)には時間がかかるため、新規の導入は試験の約30日前までに終えるのが目安です。未判定 '+n+' 語 ÷ 残り '+Math.max(1,dl-30)+' 日 ≒ 1日 '+Math.ceil(n/Math.max(1,dl-30))+' 語。':'試験日を設定すると、必要なペースを表示します。';
 }
-function stats(){
+function revStats(days){
+  const since=Date.now()-days*864e5,cnt=[0,0,0,0];let n=0,rv=0,ra=0;
+  [...live(),...sents()].forEach(c=>(c.rl||[]).forEach(([t,r,sb])=>{if(t<since)return;n++;cnt[r-1]++;if(sb===2){rv++;if(r===1)ra++}}));
+  return{n,cnt,rv,ret:rv?1-ra/rv:null};
+}
+function revView(){
+  const r=revStats(30),pc=v=>Math.round(v*100)+'%';
+  $('#rvs').replaceChildren(...[['復習の回数',r.n],['実際の保持率',r.ret===null?'-':pc(r.ret)],['目標の保持率',pc(cfg.rt)],['もう一度',r.cnt[0]],['難しい',r.cnt[1]],['良い',r.cnt[2]],['簡単',r.cnt[3]]].map(([a,b])=>el('div',{},[el('span',{className:'mut',textContent:a}),el('b',{textContent:b})])));
+  $('#rva').textContent=r.rv<30?'「実際の保持率」は、復習中の語・例文への評価が30回以上たまると、判断の目安を表示します(いまは '+r.rv+' 回)。実際の保持率は、復習中のカードで、「もう一度」以外を選んだ割合です。':
+    (r.ret-cfg.rt<-0.05?'実際の保持率が、目標より5ポイント以上低いです。評価を正直につけているかを確認し、新規の数を減らすと、復習の負担が軽くなります。':r.ret-cfg.rt>0.05?'実際の保持率が、目標より5ポイント以上高いです。目標保持率を少し下げると、復習の量が減ります。':'実際の保持率は、目標に近い値です。このまま続けます。');
+}
+function stats(){stats0();revView()}
+function stats0(){
   let n=0,l=0,r=0,m=0,k=0;
   for(const c of live()){if(c.state===0)n++;else if(c.state===2){r++;if(mas(c))m++}else l++;if(c.lapses>=5)k++}
   const t=live().length,v=[['全語',t],['未判定',n],['学習中',l],['復習中',r],['習得(21日以上)',m],['苦手',k],['習得率',t?Math.round(m/t*100)+'%':'-'],['今日の学習',T().n+(T().sn||0)+T().r],['連続学習日数',streak()],['単語帳',books().length+'冊'],['例文カード',sents().length+'枚'],['長文',pass().length+'本']];
