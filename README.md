@@ -11,3 +11,6 @@
 
 ## 辞書データ
 `dict/` は、EJDict(ejdict-hand)から作った英和辞書データ(CC0 1.0)。入手元と加工は `dict/LICENSE-EJDict.txt` を参照。
+
+## 動作確認
+`tests/` に、模擬環境のテストがある(`cd tests && npm install && npm test`)。

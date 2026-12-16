@@ -1,0 +1,12 @@
+{
+  "name": "myenglish-tests",
+  "private": true,
+  "description": "単語帳トレーナーの動作確認(模擬環境)",
+  "scripts": {
+    "test": "node features-test.js && node review-log-test.js && node storage-sync-test.js"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.0.0",
+    "jsdom": "^26.0.0"
+  }
+}
